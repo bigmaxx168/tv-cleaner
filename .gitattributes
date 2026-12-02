@@ -1,0 +1,10 @@
+# Normalise line endings so the repo stays LF on every machine.
+* text=auto eol=lf
+
+# Binary assets must never be converted.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ttf binary
+*.jar binary
+*.apk binary

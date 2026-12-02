@@ -1,0 +1,214 @@
+package dev.cleantv
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.SystemBarStyle
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.cleantv.ui.BannerHost
+import dev.cleantv.ui.BusyOverlay
+import dev.cleantv.ui.ConfirmDialog
+import dev.cleantv.ui.ScreenSheet
+import dev.cleantv.ui.cardShadow
+import dev.cleantv.ui.screens.AppDetailScreen
+import dev.cleantv.ui.screens.AppsScreen
+import dev.cleantv.ui.screens.BackupsScreen
+import dev.cleantv.ui.screens.ConnectScreen
+import dev.cleantv.ui.screens.CopyAppScreen
+import dev.cleantv.ui.screens.DnsScreen
+import dev.cleantv.ui.screens.FilesScreen
+import dev.cleantv.ui.screens.HomeScreen
+import dev.cleantv.ui.screens.LauncherScreen
+import dev.cleantv.ui.screens.LookScreen
+import dev.cleantv.ui.screens.MyTvScreen
+import dev.cleantv.ui.screens.RemoteScreen
+import dev.cleantv.ui.screens.StorageScreen
+import dev.cleantv.ui.theme.CleanTvTheme
+import dev.cleantv.ui.theme.Tidy
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // The app is always light, so the system bars take dark icons whatever the phone's theme is.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+        )
+        setContent {
+            CleanTvTheme {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background,
+                ) {
+                    CleanTvRoot()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CleanTvRoot() {
+    val vm: CleanTvViewModel = viewModel()
+    val state by vm.state.collectAsStateWithLifecycle()
+
+    BackHandler(enabled = state.stack.isNotEmpty() || state.screen != Screen.Home) {
+        vm.back()
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
+            .imePadding(),
+    ) {
+        ScreenSheet {
+            AnimatedContent(
+                targetState = state.screen,
+                transitionSpec = {
+                    (slideInHorizontally { it / 8 } + fadeIn()) togetherWith
+                        (slideOutHorizontally { -it / 12 } + fadeOut())
+                },
+                label = "screen",
+            ) { screen ->
+                when (screen) {
+                    Screen.Connect -> ConnectScreen(state, vm)
+                    Screen.Home -> HomeScreen(state, vm)
+                    Screen.Apps -> AppsScreen(state, vm)
+                    is Screen.AppDetail -> AppDetailScreen(state, vm)
+                    Screen.Remote -> RemoteScreen(state, vm)
+                    Screen.Files -> FilesScreen(state, vm)
+                    Screen.Storage -> StorageScreen(state, vm)
+                    Screen.Launcher -> LauncherScreen(state, vm)
+                    Screen.Look -> LookScreen(state, vm)
+                    Screen.MyTv -> MyTvScreen(state, vm)
+                    Screen.Dns -> DnsScreen(state, vm)
+                    Screen.CopyApp -> CopyAppScreen(state, vm)
+                    Screen.Backups -> BackupsScreen(state, vm)
+                }
+            }
+        }
+
+        state.connectProgress?.let { progress ->
+            ConnectOverlay(title = progress.title, detail = progress.detail)
+        }
+
+        state.busy?.let { busy ->
+            BusyOverlay(busy)
+        }
+
+        BannerHost(banner = state.banner, onDismiss = vm::dismissBanner)
+    }
+
+    if (state.pendingDisable != null) {
+        ConfirmDialog(
+            title = "Save a backup first?",
+            body = "This is the first change on this TV. Clean TV will record every app's current state " +
+                "so you can undo everything later. It takes a few seconds.",
+            confirmLabel = "Back up, then switch off",
+            dismissLabel = "Cancel",
+            onConfirm = { vm.confirmDisableWithBackup() },
+            onDismiss = { vm.cancelPendingDisable() },
+        )
+    }
+
+    if (state.pendingHandover) {
+        ConfirmDialog(
+            title = "Make Clean TV Home the home screen?",
+            body = "The TV will open Clean TV Home when it starts and when you press Home. " +
+                "If this TV insists on its own launcher, Clean TV will switch that one off — you can " +
+                "switch it back on from this screen at any time.",
+            confirmLabel = "Change the home screen",
+            dismissLabel = "Not now",
+            onConfirm = { vm.handOverHome() },
+            onDismiss = { vm.cancelHandover() },
+        )
+    }
+
+    if (state.pendingUninstallHome) {
+        ConfirmDialog(
+            title = "Go back to the TV's own home screen?",
+            body = "Clean TV Home will be removed and the TV's own launcher switched back on. " +
+                "Apps you switched off stay switched off.",
+            confirmLabel = "Put the TV's launcher back",
+            dismissLabel = "Keep Clean TV Home",
+            onConfirm = { vm.uninstallHome() },
+            onDismiss = { vm.cancelUninstallHome() },
+        )
+    }
+}
+
+@Composable
+private fun ConnectOverlay(title: String, detail: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xCCECECF1)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            modifier = Modifier
+                .widthIn(max = 360.dp)
+                .padding(28.dp)
+                .cardShadow(24.dp, RoundedCornerShape(24.dp))
+                .clip(RoundedCornerShape(24.dp))
+                .background(Tidy.Card)
+                .padding(26.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(36.dp),
+                strokeWidth = 3.dp,
+                color = Tidy.Ink,
+            )
+            Spacer(Modifier.height(20.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge,
+                color = Tidy.Ink,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = detail,
+                style = MaterialTheme.typography.bodyMedium,
+                color = Tidy.Muted,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}

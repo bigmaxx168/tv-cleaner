@@ -1,0 +1,25 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Kotlin compiler caches
+.kotlin/
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Signing material never goes in the repo
+keystore.properties
+*.jks
+*.keystore
+
+# OS clutter
+Thumbs.db
+desktop.ini
+.DS_Store

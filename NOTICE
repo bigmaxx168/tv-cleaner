@@ -1,0 +1,28 @@
+Clean TV
+Copyright 2026 the Clean TV contributors.
+
+This product includes work from:
+
+cleanyourtv (https://github.com/Gathin23/cleanyourtv), MIT License, Copyright (c) 2026 Gathin.
+  The TV home screen in home/ (package com.gathin.tvhome) is that launcher, modified.
+  Its MIT notice is retained in home/ and applies to that source.
+
+0TV (https://github.com/vio137/0TV), GNU General Public License v3.0,
+Copyright 2026 ARNAB MANDAL (arnabmandal.com).
+  home/ is the launcher-fork from that repository, and the visual language of the phone app
+  (palette, type scale, card and pill shapes, screen sheet) is derived from its ui/ package.
+  The five looks in app/src/main/assets/themes are original to this build.
+
+Kadb (https://github.com/flyfishxu/Kadb), Apache License 2.0.
+  The ADB client used to talk to the TV.
+
+AndroidX, Jetpack Compose, Material Components for Android: Apache License 2.0.
+
+Licensing of the combined work:
+  This build includes the GPL-3.0 launcher-fork from 0TV, so the APK as a whole is conveyed
+  under the GNU General Public License v3.0 (see LICENSE). The MIT, Apache-2.0 and other
+  components keep their own notices, and the corresponding source for the GPL parts is this
+  repository: home/ is the launcher, app/ is the phone app.
+
+Trademarks: Android and Google TV are trademarks of Google LLC. All app names and icons shown
+in the app belong to their owners and are used only to identify them.
