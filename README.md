@@ -46,8 +46,9 @@ be switched back on.
 
 APK: `app/build/outputs/apk/debug/app-debug.apk`
 
-The phone app carries the launcher as an asset, so `:app` builds `:home` first and copies
-`home-debug.apk` into `app/build/generated/home/home.apk`. Building the launcher on its own:
+The phone app carries the launcher as an asset, so `:app` builds `:home` first and copies the
+launcher APK of the same build type into `app/build/generated/homeDebug` or `homeRelease`.
+Building the launcher on its own:
 
 ```powershell
 .\gradlew.bat :home:assembleDebug
@@ -58,6 +59,23 @@ Install on a phone:
 ```powershell
 adb install -r app\build\outputs\apk\debug\app-debug.apk
 ```
+
+### Release build
+
+```powershell
+.\gradlew.bat :app:assembleRelease
+```
+
+APK: `app/build/outputs/apk/release/app-release.apk`
+
+Release signing is read from `keystore.properties` at the repository root, which is git-ignored.
+Copy `keystore.properties.example` and point it at your keystore. Without that file the release
+variant still assembles, but the APK is unsigned and will not install.
+
+The release APK is signed with a different key than the debug one, so installing it on a phone
+that already has the debug build means uninstalling first — which deletes the app's backups and
+saved TV address. Minification is off on purpose: Kadb carries a Bouncy Castle provider that R8
+mangles unless it is kept wholesale, and the size saving does not pay for the risk.
 
 The five look wallpapers in `app/src/main/assets/themes/` are generated, not drawn by hand:
 
