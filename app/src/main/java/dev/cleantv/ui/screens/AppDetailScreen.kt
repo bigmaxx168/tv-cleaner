@@ -112,7 +112,7 @@ fun AppDetailScreen(state: AppState, vm: CleanTvViewModel) {
 
             PrimaryAction(
                 text = when {
-                    app.risk == Risk.CORE -> "Clean TV keeps this one on"
+                    app.risk == Risk.CORE -> "TV Cleaner keeps this one on"
                     app.enabled -> "Switch this app off"
                     else -> "Switch this app back on"
                 },
@@ -131,7 +131,7 @@ fun AppDetailScreen(state: AppState, vm: CleanTvViewModel) {
             Spacer(Modifier.height(6.dp))
             Body(
                 if (app.risk == Risk.CORE) {
-                    "This app is part of how the TV draws itself or how it can be recovered, so Clean TV " +
+                    "This app is part of how the TV draws itself or how it can be recovered, so TV Cleaner " +
                         "does not switch it off. Everything else on this screen still works."
                 } else {
                     "The app stays installed but disappears from the home screen and stops running. " +

@@ -1,4 +1,4 @@
-# Clean TV
+# TV Cleaner
 
 An Android phone app that tidies up an Android TV over your own Wi-Fi, using ADB
 (Android Debug Bridge) with no server in between.
@@ -20,7 +20,7 @@ An Android phone app that tidies up an Android TV over your own Wi-Fi, using ADB
 - **Backups** — a snapshot of every app's on/off state, the home screen and the DNS
   setting, saved on the phone as JSON. One is taken automatically before the first app is
   switched off, and any snapshot can be restored in one go.
-- **Home screen** — install **Clean TV Home**, a quiet launcher built into this app, and
+- **Home screen** — install **TV Cleaner Home**, a quiet launcher built into this app, and
   hand Home over to it. Five looks are included, each a wallpaper plus a set of launcher
   settings; a photo from the phone can be used instead, cropped to 16:9 and kept under
   600 KB. The TV's own launcher is never removed, and the change can be undone from the
@@ -94,7 +94,7 @@ Brand-specific paths are listed inside the app under "Different on my TV?".
 
 ## The home screen
 
-Clean TV Home is a fork of the cleanyourtv launcher, built from source in `:home` with the
+TV Cleaner Home is a fork of the cleanyourtv launcher, built from source in `:home` with the
 package `dev.cleantv.home` so it can sit next to any other copy. Handing Home over follows a
 fixed order, and every step is checked:
 
@@ -155,7 +155,7 @@ change the TV actually applied.
 - `android.experimental.disableCompileSdkChecks=true` is set because Kadb 2.1.4 declares
   `minCompileSdk 37`, which is not installable from this SDK; the code only uses APIs that
   exist in compileSdk 36.
-- Clean TV Home is landscape-only and uses TV APIs, so it is not meant to run on a phone.
+- TV Cleaner Home is landscape-only and uses TV APIs, so it is not meant to run on a phone.
 
 ## Licensing
 

@@ -1,4 +1,4 @@
-﻿package dev.cleantv.ui.screens
+package dev.cleantv.ui.screens
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -67,7 +67,7 @@ fun CopyAppScreen(state: AppState, vm: CleanTvViewModel) {
                     )
                     Spacer(Modifier.height(12.dp))
                     PrimaryAction(
-                        text = if (state.phoneAppsLoading) "Reading this phoneâ€¦" else "Refresh the list",
+                        text = if (state.phoneAppsLoading) "Reading this phone…" else "Refresh the list",
                         icon = Icons.Rounded.Upload,
                         onClick = vm::loadPhoneApps,
                         enabled = !state.phoneAppsLoading,
@@ -139,7 +139,7 @@ fun CopyAppScreen(state: AppState, vm: CleanTvViewModel) {
                 item {
                     Spacer(Modifier.height(8.dp))
                     Body(
-                        "Some apps will not run on a TV even after they install â€” they expect a touch " +
+                        "Some apps will not run on a TV even after they install — they expect a touch " +
                             "screen. If one does not open, switch it off again from the Apps screen.",
                     )
                 }
@@ -165,8 +165,8 @@ private fun PhoneAppRow(app: PhoneApp, onClick: () -> Unit) {
                 Text(
                     text = buildString {
                         append(app.pkg)
-                        if (app.bytes > 0) append(" Â· ${size(app.bytes)}")
-                        if (app.splits > 0) append(" Â· ${app.splits + 1} files")
+                        if (app.bytes > 0) append(" · ${size(app.bytes)}")
+                        if (app.splits > 0) append(" · ${app.splits + 1} files")
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = Tidy.Muted,

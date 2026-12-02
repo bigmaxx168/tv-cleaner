@@ -77,7 +77,7 @@ fun BackupsScreen(state: AppState, vm: CleanTvViewModel) {
                     )
                     Spacer(Modifier.height(8.dp))
                     Body(
-                        "Clean TV saves one automatically before it switches the first app off, so there is " +
+                        "TV Cleaner saves one automatically before it switches the first app off, so there is " +
                             "always something to go back to.",
                     )
                 }

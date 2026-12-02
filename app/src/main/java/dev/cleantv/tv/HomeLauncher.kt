@@ -22,7 +22,7 @@ sealed interface Handover {
 }
 
 /**
- * Installs the Clean TV home screen (built from :home, carried in assets) and hands Home over to it.
+ * Installs the TV Cleaner home screen (built from :home, carried in assets) and hands Home over to it.
  *
  * Order matters, and follows what the upstream launcher's build-and-install script does: install on
  * its own, start the new home screen and confirm it came up, ask Android for Home, and only if the
@@ -82,7 +82,7 @@ object HomeLauncher {
                 "Another app with the same name, signed with a different key, is on the TV. " +
                     "Uninstall it on the TV first, then try again."
             text.contains("VERIFICATION_FAILURE") || text.contains("INSTALL_FAILED_ABORTED") ->
-                "This TV refuses apps installed this way. The rest of Clean TV still works."
+                "This TV refuses apps installed this way. The rest of TV Cleaner still works."
             text.isBlank() -> "The TV did not say whether the install worked."
             else -> text.take(300)
         }
@@ -128,7 +128,7 @@ object HomeLauncher {
         if (stock == null) {
             rollback(conn, before, sdk)
             return Handover.Failed(
-                "The TV is asking which home screen to use. Choose Clean TV Home once on the TV, then come back.",
+                "The TV is asking which home screen to use. Choose TV Cleaner Home once on the TV, then come back.",
             )
         }
         if (stock == "android" || isPersistent(conn, stock)) {

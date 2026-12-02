@@ -2,7 +2,7 @@ plugins {
     id("com.android.application")
 }
 
-// The TV home screen Clean TV installs over ADB. Built from the 0TV Home launcher
+// The TV home screen TV Cleaner installs over ADB. Built from the 0TV Home launcher
 // (GPL-3.0, see NOTICE): plain Java, no Kotlin, so it stays a separate small app.
 android {
     namespace = "com.gathin.tvhome"

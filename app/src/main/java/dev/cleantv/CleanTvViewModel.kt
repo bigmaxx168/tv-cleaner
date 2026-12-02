@@ -395,7 +395,7 @@ class CleanTvViewModel(application: Application) : AndroidViewModel(application)
         // 0TV guards these too: the switch stays on and the reason is said plainly.
         if (app.risk == Risk.CORE) {
             banner(
-                "${app.label} is part of how the TV works, so Clean TV keeps it on.",
+                "${app.label} is part of how the TV works, so TV Cleaner keeps it on.",
                 BannerKind.Info,
             )
             return
@@ -565,7 +565,7 @@ class CleanTvViewModel(application: Application) : AndroidViewModel(application)
             _state.update { it.copy(busy = null) }
             result
                 .onSuccess { error ->
-                    if (error == null) banner("Clean TV Home is installed on the TV", BannerKind.Success)
+                    if (error == null) banner("TV Cleaner Home is installed on the TV", BannerKind.Success)
                     else banner(error, BannerKind.Problem)
                 }
                 .onFailure { banner(friendly(it), BannerKind.Problem) }
@@ -589,11 +589,11 @@ class CleanTvViewModel(application: Application) : AndroidViewModel(application)
                 .onSuccess { outcome ->
                     when (outcome) {
                         is Handover.Done -> banner(
-                            if (outcome.disabledStock == null) "Home is now Clean TV Home"
-                            else "Home is now Clean TV Home — the TV's own launcher was switched off",
+                            if (outcome.disabledStock == null) "Home is now TV Cleaner Home"
+                            else "Home is now TV Cleaner Home — the TV's own launcher was switched off",
                             BannerKind.Success,
                         )
-                        is Handover.AlreadyHome -> banner("Clean TV Home is already the home screen", BannerKind.Info)
+                        is Handover.AlreadyHome -> banner("TV Cleaner Home is already the home screen", BannerKind.Info)
                         is Handover.Failed -> banner(outcome.message, BannerKind.Problem)
                         is Handover.RolledBack -> banner(outcome.message, BannerKind.Problem)
                     }
@@ -650,7 +650,7 @@ class CleanTvViewModel(application: Application) : AndroidViewModel(application)
                         _state.update { it.copy(activeTheme = pack.id) }
                         banner("${pack.name} is on the TV's home screen", BannerKind.Success)
                     } else {
-                        banner("The TV did not take the look. Check that Clean TV Home is installed.", BannerKind.Problem)
+                        banner("The TV did not take the look. Check that TV Cleaner Home is installed.", BannerKind.Problem)
                     }
                 }
                 .onFailure { banner(friendly(it), BannerKind.Problem) }
@@ -680,7 +680,7 @@ class CleanTvViewModel(application: Application) : AndroidViewModel(application)
                         _state.update { it.copy(activeTheme = "photo") }
                         banner("Your photo is on the TV's home screen (${image.kilobytes} KB)", BannerKind.Success)
                     } else {
-                        banner("The TV did not take the photo. Check that Clean TV Home is installed.", BannerKind.Problem)
+                        banner("The TV did not take the photo. Check that TV Cleaner Home is installed.", BannerKind.Problem)
                     }
                 }
                 .onFailure { banner(friendly(it), BannerKind.Problem) }

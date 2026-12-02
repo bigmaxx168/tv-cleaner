@@ -77,7 +77,7 @@ kotlin {
     }
 }
 
-// The TV home screen Clean TV installs is built from :home and carried as an asset, so the
+// The TV home screen TV Cleaner installs is built from :home and carried as an asset, so the
 // phone app can push it to the TV over ADB without a second download. Each build type carries
 // the launcher built the same way: a release app must not ship a debuggable launcher.
 val copyHomeDebug by tasks.registering(Copy::class) {

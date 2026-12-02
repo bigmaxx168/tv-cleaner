@@ -137,7 +137,7 @@ private fun CleanTvRoot() {
     if (state.pendingDisable != null) {
         ConfirmDialog(
             title = "Save a backup first?",
-            body = "This is the first change on this TV. Clean TV will record every app's current state " +
+            body = "This is the first change on this TV. TV Cleaner will record every app's current state " +
                 "so you can undo everything later. It takes a few seconds.",
             confirmLabel = "Back up, then switch off",
             dismissLabel = "Cancel",
@@ -148,9 +148,9 @@ private fun CleanTvRoot() {
 
     if (state.pendingHandover) {
         ConfirmDialog(
-            title = "Make Clean TV Home the home screen?",
-            body = "The TV will open Clean TV Home when it starts and when you press Home. " +
-                "If this TV insists on its own launcher, Clean TV will switch that one off — you can " +
+            title = "Make TV Cleaner Home the home screen?",
+            body = "The TV will open TV Cleaner Home when it starts and when you press Home. " +
+                "If this TV insists on its own launcher, TV Cleaner will switch that one off — you can " +
                 "switch it back on from this screen at any time.",
             confirmLabel = "Change the home screen",
             dismissLabel = "Not now",
@@ -162,10 +162,10 @@ private fun CleanTvRoot() {
     if (state.pendingUninstallHome) {
         ConfirmDialog(
             title = "Go back to the TV's own home screen?",
-            body = "Clean TV Home will be removed and the TV's own launcher switched back on. " +
+            body = "TV Cleaner Home will be removed and the TV's own launcher switched back on. " +
                 "Apps you switched off stay switched off.",
             confirmLabel = "Put the TV's launcher back",
-            dismissLabel = "Keep Clean TV Home",
+            dismissLabel = "Keep TV Cleaner Home",
             onConfirm = { vm.uninstallHome() },
             onDismiss = { vm.cancelUninstallHome() },
         )

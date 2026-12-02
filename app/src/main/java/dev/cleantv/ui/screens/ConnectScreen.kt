@@ -85,7 +85,7 @@ fun ConnectScreen(state: AppState, vm: CleanTvViewModel) {
                 Spacer(Modifier.width(14.dp))
                 Column {
                     Text(
-                        text = "Clean TV",
+                        text = "TV Cleaner",
                         style = MaterialTheme.typography.displaySmall,
                         color = MaterialTheme.colorScheme.onBackground,
                     )

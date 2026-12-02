@@ -162,7 +162,7 @@ fun MyTvScreen(state: AppState, vm: CleanTvViewModel) {
                     "Home",
                     state.home?.let { home ->
                         when {
-                            home.oursIsHome -> "Clean TV Home"
+                            home.oursIsHome -> "TV Cleaner Home"
                             home.currentHomePkg == null -> "The TV's own"
                             else -> state.launchers.firstOrNull { it.pkg == home.currentHomePkg }?.label
                                 ?: state.apps.firstOrNull { it.pkg == home.currentHomePkg }?.label

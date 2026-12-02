@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.sp
 import dev.cleantv.R
 
 /**
- * Clean TV's look: a pale lavender page, white cards, one black bar, and two loud accents -
+ * TV Cleaner's look: a pale lavender page, white cards, one black bar, and two loud accents -
  * lime for the thing to do next, violet for what is kept for later. Colour is used to point,
  * never to decorate: a tinted plate always means "this is a category", a tinted card always
  * means "this one matters more".

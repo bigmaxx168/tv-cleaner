@@ -64,7 +64,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.LocalIndication
 
 /**
- * The home screen: install Clean TV Home, hand Home over to it, and choose its look.
+ * The home screen: install TV Cleaner Home, hand Home over to it, and choose its look.
  * Everything here is reversible; the screen says so, and the actions say what they change.
  */
 @Composable
@@ -115,7 +115,7 @@ fun LookScreen(state: AppState, vm: CleanTvViewModel) {
                 }
             } else if (state.home?.installed != true) {
                 Note(
-                    "Install Clean TV Home above first — the look is written into its own folder on the TV.",
+                    "Install TV Cleaner Home above first — the look is written into its own folder on the TV.",
                     tone = Tone.Neutral,
                 )
             } else {
@@ -131,7 +131,7 @@ fun LookScreen(state: AppState, vm: CleanTvViewModel) {
 
             Spacer(Modifier.height(18.dp))
             Note(
-                "Clean TV only changes the home screen. Nothing is uninstalled, and the TV's own " +
+                "TV Cleaner only changes the home screen. Nothing is uninstalled, and the TV's own " +
                     "launcher can be switched back on from here at any time.",
                 tone = Tone.Neutral,
             )
@@ -157,7 +157,7 @@ private fun HomeCard(state: AppState, vm: CleanTvViewModel) {
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = "Clean TV Home",
+                    text = "TV Cleaner Home",
                     style = MaterialTheme.typography.titleLarge,
                     color = Tidy.Ink,
                 )
@@ -191,7 +191,7 @@ private fun HomeCard(state: AppState, vm: CleanTvViewModel) {
         when {
             home == null -> Unit
             !home.installed -> PrimaryAction(
-                text = "Install Clean TV Home",
+                text = "Install TV Cleaner Home",
                 onClick = { vm.installHome() },
                 icon = Icons.Rounded.Download,
             )
@@ -220,7 +220,7 @@ private fun HomeCard(state: AppState, vm: CleanTvViewModel) {
 private fun homeLabel(state: AppState): String {
     val pkg = state.home?.currentHomePkg
     if (pkg == null) return "the TV's own launcher"
-    if (pkg == dev.cleantv.tv.HomeLauncher.PKG) return "Clean TV Home"
+    if (pkg == dev.cleantv.tv.HomeLauncher.PKG) return "TV Cleaner Home"
     val known = state.launchers.firstOrNull { it.pkg == pkg }?.label
         ?: state.apps.firstOrNull { it.pkg == pkg }?.label
     return known ?: pkg

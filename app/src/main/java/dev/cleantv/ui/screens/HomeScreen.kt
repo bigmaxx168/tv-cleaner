@@ -68,7 +68,7 @@ fun HomeScreen(state: AppState, vm: CleanTvViewModel) {
 
     Column(modifier = Modifier.fillMaxSize()) {
         TopBar(
-            title = "Clean TV",
+            title = "TV Cleaner",
             subtitle = listOfNotNull(
                 device?.title,
                 device?.let { "${it.host}:${it.port}" },

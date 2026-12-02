@@ -3,7 +3,7 @@ package dev.cleantv.tv
 import android.content.res.AssetManager
 import java.io.File
 
-/** One bundled look for the Clean TV home screen: its config.json and its wallpaper. */
+/** One bundled look for the TV Cleaner home screen: its config.json and its wallpaper. */
 data class ThemePack(
     val id: String,
     val name: String,
@@ -45,7 +45,7 @@ object Themes {
 }
 
 /**
- * Puts a look on the Clean TV home screen. Files are staged in /data/local/tmp and then written
+ * Puts a look on the TV Cleaner home screen. Files are staged in /data/local/tmp and then written
  * through the launcher's ThemeProvider, so the launcher owns them (on Android 14 a file the shell
  * creates in Android/data cannot be read by the app); `cp` is the fallback for older Android.
  * The owner's dock is kept, and the launcher is restarted so it rereads the look.

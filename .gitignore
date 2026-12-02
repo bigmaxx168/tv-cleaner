@@ -23,3 +23,6 @@ keystore.properties
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# Local scratch: device data pulled off a phone before wiping it
+.local-preserved/

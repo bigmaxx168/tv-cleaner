@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Clean TV Home</string>
+    <string name="app_name">TV Cleaner Home</string>
     <!-- The short name in the greeting line on the home screen. -->
-    <string name="brand" translatable="false">Clean TV</string>
+    <string name="brand" translatable="false">TV Cleaner</string>
     <string name="inputs">Inputs</string>
     <string name="wifi">Wi-Fi</string>
     <string name="settings">Settings</string>
