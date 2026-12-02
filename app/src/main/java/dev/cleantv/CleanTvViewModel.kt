@@ -16,6 +16,8 @@ import dev.cleantv.data.Snapshot
 import dev.cleantv.data.SnapshotPackage
 import dev.cleantv.data.Wallpaper
 import dev.cleantv.tv.AppDetails
+import dev.cleantv.tv.Debloat
+import dev.cleantv.tv.DebloatSuggestion
 import dev.cleantv.tv.DeviceInfo
 import dev.cleantv.tv.DeviceInfoReader
 import dev.cleantv.tv.Discovery
@@ -49,6 +51,7 @@ sealed interface Screen {
     data object Connect : Screen
     data object Home : Screen
     data object Apps : Screen
+    data object Clean : Screen
     data class AppDetail(val pkg: String) : Screen
     data object Remote : Screen
     data object Files : Screen
@@ -122,6 +125,10 @@ data class AppState(
     val phoneAppsLoading: Boolean = false,
     val recentSends: List<SentFile> = emptyList(),
     val pendingDisable: String? = null,
+    val cleanPicked: Set<String>? = null,
+    val pendingClean: Boolean = false,
+    val cleanDone: List<String> = emptyList(),
+    val cleanRunning: Boolean = false,
     val busy: Busy? = null,
     val banner: Banner? = null,
 ) {
@@ -418,6 +425,134 @@ class CleanTvViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun cancelPendingDisable() = _state.update { it.copy(pendingDisable = null) }
+
+    // ------------------------------------------------------------- cleaning up
+
+    fun openClean() {
+        open(Screen.Clean)
+        if (_state.value.apps.isEmpty()) refreshApps(silent = true)
+    }
+
+    /** What the Clean screen would offer for this TV right now. */
+    private fun cleanSuggestions(): List<DebloatSuggestion> {
+        val current = _state.value
+        return Debloat.suggestions(current.apps, current.home?.currentHomePkg)
+    }
+
+    /**
+     * What is ticked. Before the user touches anything that is the safe defaults, so the
+     * screen is useful on the first visit without guessing on their behalf afterwards.
+     */
+    fun cleanSelection(): Set<String> = _state.value.cleanPicked
+        ?: cleanSuggestions().filter { it.onByDefault }.map { it.app.pkg }.toSet()
+
+    fun toggleCleanPick(pkg: String) {
+        val next = cleanSelection().toMutableSet()
+        if (!next.add(pkg)) next.remove(pkg)
+        _state.update { it.copy(cleanPicked = next) }
+    }
+
+    fun pickAllClean() {
+        _state.update { it.copy(cleanPicked = cleanSuggestions().map { it.app.pkg }.toSet()) }
+    }
+
+    fun pickNoClean() = _state.update { it.copy(cleanPicked = emptySet()) }
+
+    fun runClean() {
+        if (_state.value.cleanRunning) return
+        val picked = cleanSelection()
+        if (picked.isEmpty()) return
+        val host = _state.value.device?.host ?: return
+        if (backups.latestFor(host) == null) {
+            _state.update { it.copy(pendingClean = true) }
+        } else {
+            doClean(picked)
+        }
+    }
+
+    fun confirmCleanWithBackup() {
+        _state.update { it.copy(pendingClean = false) }
+        val picked = cleanSelection()
+        viewModelScope.launch {
+            saveSnapshotNow()
+            doClean(picked)
+        }
+    }
+
+    fun cancelPendingClean() = _state.update { it.copy(pendingClean = false) }
+
+    private fun doClean(picked: Set<String>) {
+        val conn = connection ?: return
+        viewModelScope.launch {
+            _state.update { it.copy(cleanRunning = true) }
+            val done = mutableListOf<String>()
+            val failed = mutableListOf<String>()
+            withContext(Dispatchers.IO) {
+                picked.forEach { pkg ->
+                    _state.update { it.copy(busy = Busy("Switching off", KnownApps.label(pkg))) }
+                    runCatching { TvApps.setEnabled(conn, pkg, false) }
+                        .onSuccess { done += pkg }
+                        .onFailure { failed += pkg }
+                }
+            }
+            _state.update {
+                it.copy(
+                    busy = null,
+                    cleanRunning = false,
+                    cleanDone = done.toList(),
+                    cleanPicked = emptySet(),
+                )
+            }
+            refreshApps(silent = true)
+            when {
+                done.isEmpty() -> banner(
+                    "The TV would not switch any of those off. It may protect them.",
+                    BannerKind.Problem,
+                )
+                failed.isEmpty() -> banner(
+                    "${done.size} ${plural(done.size, "app is", "apps are")} off. Nothing was deleted.",
+                    BannerKind.Success,
+                )
+                else -> banner(
+                    "${done.size} off, ${failed.size} would not budge. The TV protects those.",
+                    BannerKind.Problem,
+                )
+            }
+        }
+    }
+
+    /** Puts back every app the last clean run switched off. */
+    fun undoClean() {
+        val done = _state.value.cleanDone
+        if (done.isEmpty() || _state.value.cleanRunning) return
+        val conn = connection ?: return
+        viewModelScope.launch {
+            _state.update { it.copy(cleanRunning = true) }
+            val back = mutableListOf<String>()
+            withContext(Dispatchers.IO) {
+                done.forEach { pkg ->
+                    _state.update { it.copy(busy = Busy("Switching on", KnownApps.label(pkg))) }
+                    runCatching { TvApps.setEnabled(conn, pkg, true) }.onSuccess { back += pkg }
+                }
+            }
+            _state.update {
+                it.copy(
+                    busy = null,
+                    cleanRunning = false,
+                    cleanDone = if (back.size == done.size) emptyList() else done - back.toSet(),
+                )
+            }
+            refreshApps(silent = true)
+            banner(
+                if (back.size == done.size) {
+                    "${back.size} ${plural(back.size, "app is", "apps are")} back on"
+                } else {
+                    "${back.size} back on, ${done.size - back.size} would not come back"
+                },
+                if (back.size == done.size) BannerKind.Success else BannerKind.Problem,
+            )
+        }
+    }
 
     private fun disableApp(pkg: String) {
         val conn = connection ?: return
@@ -1071,6 +1206,8 @@ class CleanTvViewModel(application: Application) : AndroidViewModel(application)
     private fun banner(text: String, kind: BannerKind) {
         _state.update { it.copy(banner = Banner(System.nanoTime(), text, kind)) }
     }
+
+    private fun plural(count: Int, one: String, many: String): String = if (count == 1) one else many
 
     private fun formatBytes(bytes: Long): String = when {
         bytes >= 1_000_000_000L -> String.format("%.1f GB", bytes / 1_000_000_000.0)

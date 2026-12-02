@@ -156,6 +156,7 @@ fun HomeScreen(state: AppState, vm: CleanTvViewModel) {
                     vm.setAppFilter(if (off > 0) AppFilter.Disabled else AppFilter.All)
                     vm.open(Screen.Apps)
                 },
+                onClean = { vm.openClean() },
                 onConnect = { vm.open(Screen.Connect) },
             )
 
@@ -370,6 +371,7 @@ private fun HeroCard(
     off: Int,
     connected: Boolean,
     onReview: () -> Unit,
+    onClean: () -> Unit,
     onConnect: () -> Unit,
 ) {
     val tidy = off > 0
@@ -461,18 +463,11 @@ private fun HeroCard(
             )
             if (connected && total > 0) {
                 Spacer(Modifier.width(10.dp))
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(Color(0x66FFFFFF))
-                        .padding(horizontal = 10.dp, vertical = 5.dp),
-                ) {
-                    Text(
-                        text = if (off == 0) "Clean" else "$off off",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Tidy.Ink,
-                    )
-                }
+                SmallAction(
+                    text = "Clean",
+                    onClick = onClean,
+                    dark = false,
+                )
             }
         }
     }

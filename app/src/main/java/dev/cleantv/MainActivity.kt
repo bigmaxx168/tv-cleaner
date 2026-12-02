@@ -47,6 +47,7 @@ import dev.cleantv.ui.cardShadow
 import dev.cleantv.ui.screens.AppDetailScreen
 import dev.cleantv.ui.screens.AppsScreen
 import dev.cleantv.ui.screens.BackupsScreen
+import dev.cleantv.ui.screens.CleanScreen
 import dev.cleantv.ui.screens.ConnectScreen
 import dev.cleantv.ui.screens.CopyAppScreen
 import dev.cleantv.ui.screens.DnsScreen
@@ -109,6 +110,7 @@ private fun CleanTvRoot() {
                     Screen.Connect -> ConnectScreen(state, vm)
                     Screen.Home -> HomeScreen(state, vm)
                     Screen.Apps -> AppsScreen(state, vm)
+                    Screen.Clean -> CleanScreen(state, vm)
                     is Screen.AppDetail -> AppDetailScreen(state, vm)
                     Screen.Remote -> RemoteScreen(state, vm)
                     Screen.Files -> FilesScreen(state, vm)
@@ -143,6 +145,18 @@ private fun CleanTvRoot() {
             dismissLabel = "Cancel",
             onConfirm = { vm.confirmDisableWithBackup() },
             onDismiss = { vm.cancelPendingDisable() },
+        )
+    }
+
+    if (state.pendingClean) {
+        ConfirmDialog(
+            title = "Save a backup first?",
+            body = "This is the first change on this TV. TV Cleaner will record every app's current " +
+                "state so you can undo everything later. It takes a few seconds.",
+            confirmLabel = "Back up, then clean",
+            dismissLabel = "Cancel",
+            onConfirm = { vm.confirmCleanWithBackup() },
+            onDismiss = { vm.cancelPendingClean() },
         )
     }
 

@@ -20,6 +20,14 @@ An Android phone app that tidies up an Android TV over your own Wi-Fi, using ADB
 - **Backups** — a snapshot of every app's on/off state, the home screen and the DNS
   setting, saved on the phone as JSON. One is taken automatically before the first app is
   switched off, and any snapshot can be restored in one go.
+- **Clean up** — one screen that lists the preinstalled apps most people never open: the
+  film store, Play Games, promo rows, first-run helpers that have already finished, factory
+  test tools, the maker's extras, and the content-recognition service that fingerprints what
+  you watch. Everything that changes how the TV behaves — the keyboard, casting, voice
+  search, YouTube itself — starts unticked, so it is a deliberate choice rather than a
+  default. The list is curated in `tv/Debloat.kt` and is deliberately short; it never
+  offers a CORE package or the launcher that is currently the home screen. One button
+  switches the ticked apps off, and one button puts the whole batch back.
 - **Home screen** — install **TV Cleaner Home**, a quiet launcher built into this app, and
   hand Home over to it. Five looks are included, each a wallpaper plus a set of launcher
   settings; a photo from the phone can be used instead, cropped to 16:9 and kept under
