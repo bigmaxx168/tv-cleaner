@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.cleantv.tv.LightLaunchers
 import dev.cleantv.ui.BannerHost
 import dev.cleantv.ui.BusyOverlay
 import dev.cleantv.ui.ConfirmDialog
@@ -171,6 +172,29 @@ private fun CleanTvRoot() {
             onConfirm = { vm.confirmSetUpHome() },
             onDismiss = { vm.cancelSetUpHome() },
         )
+    }
+
+    state.pendingLight?.let { id ->
+        val launcher = LightLaunchers.find(id)
+        if (launcher != null) {
+            val installed = launcher.pkg in state.lightInstalled
+            ConfirmDialog(
+                title = "Switch the TV's home screen?",
+                body = if (installed) {
+                    "${launcher.name} is already on the TV. It will open when the TV starts and when " +
+                        "you press Home. The TV's own launcher stays installed."
+                } else {
+                    "TV Cleaner will download ${launcher.name} (${launcher.size}) from GitHub on this " +
+                        "phone, install it on the TV and open it when you press Home. The TV's own launcher " +
+                        "stays installed - if this TV insists on it, that one is switched off and can be " +
+                        "switched back on from this screen."
+                },
+                confirmLabel = if (installed) "Switch to ${launcher.name}" else "Install and switch",
+                dismissLabel = "Not now",
+                onConfirm = { vm.confirmLight() },
+                onDismiss = { vm.cancelLight() },
+            )
+        }
     }
 
     if (state.pendingHandover) {

@@ -137,12 +137,6 @@ fun LookScreen(state: AppState, vm: CleanTvViewModel) {
             )
 
             Spacer(Modifier.height(10.dp))
-            TextLink(
-                text = "Other launchers on this TV",
-                onClick = { vm.open(Screen.Launcher) },
-                color = Tidy.BlueInk,
-            )
-
             Spacer(Modifier.height(28.dp))
         }
     }
@@ -214,6 +208,13 @@ private fun HomeCard(state: AppState, vm: CleanTvViewModel) {
                 )
             }
         }
+
+        Spacer(Modifier.height(12.dp))
+        TextLink(
+            text = "Compare launchers",
+            onClick = { vm.open(Screen.Launcher) },
+            color = Tidy.BlueInk,
+        )
     }
 }
 

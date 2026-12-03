@@ -36,8 +36,11 @@ An Android phone app that tidies up an Android TV over your own Wi-Fi, using ADB
 - **Home screen** — install **TV Cleaner Home**, a quiet launcher built into this app, and
   hand Home over to it. Five looks are included, each a wallpaper plus a set of launcher
   settings; a photo from the phone can be used instead, cropped to 16:9 and kept under
-  600 KB. The TV's own launcher is never removed, and the change can be undone from the
-  same screen.
+  600 KB. The same screen offers three more light launchers from GitHub — **FLauncher**,
+  **Lite Launcher** and **LTvLauncher** — each with a picture of its real home screen, its
+  download size and its author. Picking one downloads the APK on the phone, checks that the
+  file really is that package, installs it on the TV and hands Home over. The TV's own
+  launcher is never removed, and the change can be undone from the same screen.
 - **Remote** — D-pad, back/home/recents, volume, play/pause, power, text entry, and a
   list of apps to launch.
 - **Send files** — push files from the phone into `Download`, `Movies`, `Pictures` or
@@ -123,6 +126,20 @@ wallpaper. Both are staged in `/data/local/tmp` and written through the launcher
 fallback for Android 8 and 9. The owner's dock apps are spliced into the new config so a
 look never rearranges the shelf, and `theme_revision` is bumped so the launcher rereads
 them.
+
+### The launchers from GitHub
+
+`tv/LightLaunchers.kt` is the whole catalogue: a fixed release URL, the package and the
+activity each one installs. The APK is downloaded on the phone (`tv/LauncherFetch.kt`),
+checked with `PackageManager.getPackageArchiveInfo` against the package named in the
+catalogue, pushed to `/data/local/tmp` and installed with `pm install -r -d`. Home is then
+handed over with the same checks as our own launcher, so a launcher that starts but cannot
+take the Home role is rolled back rather than left half-installed.
+
+Every entry was installed on the Android 11 TV this was written against. Plume Launcher was
+in an earlier draft and was dropped: it asks for `WRITE_SECURE_SETTINGS`, and Play Protect
+blocks it on install ("Aplikasi berbahaya diblokir"). The three here ask for nothing
+privileged — Lite Launcher asks for a single permission, `REQUEST_DELETE_PACKAGES`.
 
 ## The phone app's look
 

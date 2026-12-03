@@ -27,7 +27,9 @@ import dev.cleantv.tv.Handover
 import dev.cleantv.tv.HomeLauncher
 import dev.cleantv.tv.HomeLauncherState
 import dev.cleantv.tv.KnownApps
+import dev.cleantv.tv.LauncherFetch
 import dev.cleantv.tv.LauncherOption
+import dev.cleantv.tv.LightLaunchers
 import dev.cleantv.tv.Look
 import dev.cleantv.tv.Risk
 import dev.cleantv.tv.StorageInfo
@@ -107,6 +109,10 @@ data class AppState(
     val appDetailLoading: Boolean = false,
     val launchers: List<LauncherOption> = emptyList(),
     val launchersLoading: Boolean = false,
+    /** Packages of the light launchers from GitHub that are already on the TV. */
+    val lightInstalled: Set<String> = emptySet(),
+    /** The light launcher the user picked, waiting for the confirmation dialog. */
+    val pendingLight: String? = null,
     val home: HomeLauncherState? = null,
     val homeLoading: Boolean = false,
     val themes: List<ThemePack> = emptyList(),
@@ -628,10 +634,16 @@ class CleanTvViewModel(application: Application) : AndroidViewModel(application)
             runCatching {
                 withContext(Dispatchers.IO) {
                     val apps = _state.value.apps.ifEmpty { TvApps.list(conn) }
-                    TvApps.launchers(conn, apps) to apps
+                    val installed = LightLaunchers.all
+                        .filter { conn.shell("pm list packages ${it.pkg}").output.contains("package:${it.pkg}") }
+                        .map { it.pkg }
+                        .toSet()
+                    Triple(TvApps.launchers(conn, apps), apps, installed)
                 }
-            }.onSuccess { (options, apps) ->
-                _state.update { it.copy(launchers = options, apps = apps, launchersLoading = false) }
+            }.onSuccess { (options, apps, installed) ->
+                _state.update {
+                    it.copy(launchers = options, apps = apps, lightInstalled = installed, launchersLoading = false)
+                }
             }.onFailure { error ->
                 _state.update { it.copy(launchersLoading = false) }
                 banner(friendly(error), BannerKind.Problem)
@@ -640,6 +652,11 @@ class CleanTvViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun useLauncher(option: LauncherOption) {
+        // A light launcher is switched with the checking handover, not the one-line preference.
+        LightLaunchers.all.firstOrNull { it.pkg == option.pkg }?.let { light ->
+            askForLight(light.id)
+            return
+        }
         val conn = connection ?: return
         viewModelScope.launch {
             _state.update { it.copy(busy = Busy("Changing the home screen", option.label)) }
@@ -655,6 +672,101 @@ class CleanTvViewModel(application: Application) : AndroidViewModel(application)
                 .onFailure { banner(friendly(it), BannerKind.Problem) }
             _state.update { it.copy(busy = null) }
         }
+    }
+
+    // ------------------------------------------------------------- light launchers
+
+    fun askForLight(id: String) = _state.update { it.copy(pendingLight = id) }
+
+    fun cancelLight() = _state.update { it.copy(pendingLight = null) }
+
+    fun confirmLight() {
+        val id = _state.value.pendingLight
+        _state.update { it.copy(pendingLight = null) }
+        if (id != null) useLight(id)
+    }
+
+    /**
+     * Puts a launcher from GitHub on the TV: download it on the phone, check that the file really
+     * is the package named in the catalogue, install it, then hand Home over with the same checks
+     * as our own launcher. The TV's own launcher is never uninstalled.
+     */
+    fun useLight(id: String) {
+        val conn = connection ?: return
+        val launcher = LightLaunchers.find(id) ?: return
+        val sdk = _state.value.device?.sdk ?: 30
+        val context = getApplication<Application>()
+        val installed = launcher.pkg in _state.value.lightInstalled
+        viewModelScope.launch {
+            _state.update { it.copy(busy = Busy("Switching the home screen", "Getting ${launcher.name} ready")) }
+            val result = runCatching {
+                withContext(Dispatchers.IO) {
+                    if (!installed) {
+                        val apk = File(context.cacheDir, "light-${launcher.id}.apk")
+                        try {
+                            _state.update {
+                                it.copy(busy = Busy("Downloading ${launcher.name}", "${launcher.size} from GitHub"))
+                            }
+                            LauncherFetch.download(launcher.apkUrl, apk)
+                            val info = context.packageManager.getPackageArchiveInfo(apk.path, 0)
+                            if (info?.packageName != launcher.pkg) {
+                                throw TvException(
+                                    "The file GitHub sent is not ${launcher.name}. Nothing was installed.",
+                                )
+                            }
+                            _state.update {
+                                it.copy(busy = Busy("Installing ${launcher.name}", "Sending it to the TV — this can take a minute"))
+                            }
+                            val error = HomeLauncher.install(conn, apk)
+                            if (error != null) throw TvException(error)
+                        } finally {
+                            apk.delete()
+                        }
+                    }
+                    _state.update {
+                        it.copy(
+                            busy = Busy(
+                                "Switching the home screen",
+                                "Showing ${launcher.name}, then asking Android for Home",
+                            ),
+                        )
+                    }
+                    HomeLauncher.handOverTo(conn, sdk, launcher.pkg, launcher.component, launcher.name)
+                }
+            }
+            _state.update { it.copy(busy = null) }
+            result
+                .onSuccess { outcome ->
+                    when (outcome) {
+                        is Handover.Done -> {
+                            rememberStock(outcome.disabledStock)
+                            banner(
+                                if (outcome.disabledStock == null) "${launcher.name} is now the home screen"
+                                else "${launcher.name} is now the home screen — the TV's own launcher was switched off",
+                                BannerKind.Success,
+                            )
+                        }
+                        is Handover.AlreadyHome ->
+                            banner("${launcher.name} is already the home screen", BannerKind.Info)
+                        is Handover.Failed -> banner(outcome.message, BannerKind.Problem)
+                        is Handover.RolledBack -> banner(outcome.message, BannerKind.Problem)
+                    }
+                }
+                .onFailure { banner(friendly(it), BannerKind.Problem) }
+            refreshLook(silent = true)
+            refreshLaunchers()
+            refreshApps(silent = true)
+        }
+    }
+
+    /**
+     * Remembers the TV's own launcher when a handover had to switch it off. A launcher this app
+     * installed is not the TV's own, so it is never recorded as the thing to go back to.
+     */
+    private fun rememberStock(pkg: String?) {
+        if (pkg == null) return
+        if (pkg == HomeLauncher.PKG || LightLaunchers.all.any { it.pkg == pkg }) return
+        prefs.stockLauncherOff = pkg
     }
 
     // ------------------------------------------------------------- home screen look
@@ -732,7 +844,7 @@ class CleanTvViewModel(application: Application) : AndroidViewModel(application)
                         is Handover.Done -> {
                             // Remember what was switched off, so "put the TV's home screen back"
                             // can turn it on again.
-                            outcome.disabledStock?.let { prefs.stockLauncherOff = it }
+                            rememberStock(outcome.disabledStock)
                             banner(
                                 if (outcome.disabledStock == null) "Home is now TV Cleaner Home"
                                 else "Home is now TV Cleaner Home — the TV's own launcher was switched off",
@@ -800,7 +912,7 @@ class CleanTvViewModel(application: Application) : AndroidViewModel(application)
                         is Handover.Done -> {
                             // Remember what was switched off, so "put the TV's home screen back"
                             // can turn it on again.
-                            outcome.disabledStock?.let { prefs.stockLauncherOff = it }
+                            rememberStock(outcome.disabledStock)
                             banner(
                                 if (outcome.disabledStock == null) "Home is now TV Cleaner Home"
                                 else "Home is now TV Cleaner Home — the TV's own launcher was switched off",
@@ -824,15 +936,20 @@ class CleanTvViewModel(application: Application) : AndroidViewModel(application)
     fun uninstallHome() {
         val conn = connection ?: return
         val sdk = _state.value.device?.sdk ?: 30
+        val currentPkg = _state.value.home?.currentHomePkg
         val stock = prefs.stockLauncherOff.takeIf { it.isNotBlank() }
-            ?: _state.value.home?.currentHome?.takeIf { !it.startsWith(HomeLauncher.PKG) }
+            ?: currentPkg?.takeIf { pkg ->
+                pkg != HomeLauncher.PKG && LightLaunchers.all.none { it.pkg == pkg }
+            }
+        val ourHomeInstalled = _state.value.home?.installed == true
         _state.update { it.copy(pendingUninstallHome = false) }
         viewModelScope.launch {
             _state.update { it.copy(busy = Busy("Removing the home screen", "Putting the TV's own launcher back")) }
             val result = runCatching {
                 withContext(Dispatchers.IO) {
                     val back = HomeLauncher.giveBackHome(conn, sdk, stock)
-                    val removed = HomeLauncher.uninstall(conn)
+                    // A launcher the user chose from GitHub is left installed; only our own is removed.
+                    val removed = if (ourHomeInstalled) HomeLauncher.uninstall(conn) else null
                     back ?: removed
                 }
             }

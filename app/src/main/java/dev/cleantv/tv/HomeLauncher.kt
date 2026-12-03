@@ -82,7 +82,7 @@ object HomeLauncher {
                 "Another app with the same name, signed with a different key, is on the TV. " +
                     "Uninstall it on the TV first, then try again."
             text.contains("VERIFICATION_FAILURE") || text.contains("INSTALL_FAILED_ABORTED") ->
-                "This TV refuses apps installed this way. The rest of TV Cleaner still works."
+                "The TV's Play Protect blocked this app. Choose a different launcher from the list."
             text.isBlank() -> "The TV did not say whether the install worked."
             else -> text.take(300)
         }
@@ -97,38 +97,44 @@ object HomeLauncher {
      * Makes the installed home screen the one the Home key opens. Blocking; call on a background thread.
      * The caller has already confirmed with the user that this changes the TV's home screen.
      */
-    fun handOver(conn: TvConnection, sdk: Int): Handover {
+    fun handOver(conn: TvConnection, sdk: Int): Handover = handOverTo(conn, sdk, PKG, COMPONENT, "TV Cleaner Home")
+
+    /**
+     * The same handover for any launcher: ours, or one of the light ones fetched from GitHub.
+     * [label] is the name the messages use, so a failure reads as plain words on the phone.
+     */
+    fun handOverTo(conn: TvConnection, sdk: Int, pkg: String, component: String, label: String): Handover {
         val before = currentHome(conn)
-        if (before?.substringBefore('/') == PKG) return Handover.AlreadyHome(before)
+        if (before?.substringBefore('/') == pkg) return Handover.AlreadyHome(before)
         val stock = before?.substringBefore('/')
 
         // 1. Start it on its own and see it on screen before anything else changes.
-        val start = conn.shell("am start -W -n $COMPONENT").output
+        val start = conn.shell("am start -W -n $component").output
         if (start.contains("Error") || !start.contains("Status: ok")) {
             return Handover.Failed(
                 start.lineSequence().firstOrNull { it.contains("Error") }?.trim()
-                    ?: "The new home screen did not start.",
+                    ?: "$label did not start.",
             )
         }
         Thread.sleep(700)
         val focused = focusedPackage(conn)
-        if (focused != PKG) {
+        if (focused != pkg) {
             return Handover.Failed(
-                "The new home screen started but the TV went back to ${focused ?: "another app"}. " +
+                "$label started but the TV went back to ${focused ?: "another app"}. " +
                     "Nothing was changed.",
             )
         }
 
         // 2. Ask Android for Home. On most TVs the preference alone is enough, and the stock
         //    launcher stays on, which keeps vendor remote buttons working.
-        setHome(conn, sdk)
-        if (currentHome(conn)?.substringBefore('/') == PKG) return Handover.Done(null)
+        setHome(conn, sdk, pkg, component)
+        if (currentHome(conn)?.substringBefore('/') == pkg) return Handover.Done(null)
 
         // 3. The firmware ignored the preference: the stock launcher has to go off.
         if (stock == null) {
             rollback(conn, before, sdk)
             return Handover.Failed(
-                "The TV is asking which home screen to use. Choose TV Cleaner Home once on the TV, then come back.",
+                "The TV is asking which home screen to use. Choose $label once on the TV, then come back.",
             )
         }
         if (stock == "android" || isPersistent(conn, stock)) {
@@ -139,9 +145,9 @@ object HomeLauncher {
         }
         conn.shell("pm disable-user --user 0 $stock")
         Thread.sleep(2_000)
-        setHome(conn, sdk)
+        setHome(conn, sdk, pkg, component)
         val now = currentHome(conn)
-        if (now?.substringBefore('/') == PKG) return Handover.Done(stock)
+        if (now?.substringBefore('/') == pkg) return Handover.Done(stock)
 
         rollback(conn, before, sdk)
         return Handover.RolledBack(
@@ -165,7 +171,10 @@ object HomeLauncher {
             ?: conn.shell("cmd package query-activities --brief $HOME_ARGS").output
                 .lineSequence()
                 .map { it.trim() }
-                .firstOrNull { it.contains('/') && !it.startsWith(PKG) && !it.startsWith("android/") }
+                .firstOrNull {
+                    it.contains('/') && !it.startsWith(PKG) && !it.startsWith("android/") &&
+                        LightLaunchers.all.none { light -> it.startsWith(light.pkg + "/") }
+                }
             ?: return "The TV does not list another home screen to go back to."
 
         val pkg = target.substringBefore('/')
@@ -183,6 +192,7 @@ object HomeLauncher {
         conn.shell("pm list packages -d").lines()
             .map { it.removePrefix("package:").trim() }
             .filter { it.isNotEmpty() && it != PKG && LAUNCHERISH.containsMatchIn(it) }
+            .filter { pkg -> LightLaunchers.all.none { it.pkg == pkg } }
             .filter { pkg ->
                 conn.shell("dumpsys package $pkg | grep -m1 android.intent.category.HOME")
                     .output.isNotBlank()
@@ -190,9 +200,9 @@ object HomeLauncher {
 
     private val LAUNCHERISH = Regex("launcher|home|leanback|tvhome", RegexOption.IGNORE_CASE)
 
-    private fun setHome(conn: TvConnection, sdk: Int) {
-        if (sdk >= 29) conn.shell("cmd role add-role-holder --user 0 android.app.role.HOME $PKG")
-        conn.shell("cmd package set-home-activity --user 0 $COMPONENT")
+    private fun setHome(conn: TvConnection, sdk: Int, pkg: String = PKG, component: String = COMPONENT) {
+        if (sdk >= 29) conn.shell("cmd role add-role-holder --user 0 android.app.role.HOME $pkg")
+        conn.shell("cmd package set-home-activity --user 0 $component")
     }
 
     private fun rollback(conn: TvConnection, before: String?, sdk: Int) {

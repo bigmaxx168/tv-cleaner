@@ -315,5 +315,8 @@ private fun HomeOffer(state: AppState, vm: CleanTvViewModel) {
         else -> StatusPill("On the TV now", Tone.Good)
     }
 
-    TextLink(text = "See all the looks", onClick = { vm.open(Screen.Look) })
+    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        TextLink(text = "See all the looks", onClick = { vm.open(Screen.Look) })
+        TextLink(text = "Compare light launchers", onClick = { vm.open(Screen.Launcher) })
+    }
 }

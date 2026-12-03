@@ -15,6 +15,14 @@ Copyright 2026 ARNAB MANDAL (arnabmandal.com).
 
 Kadb (https://github.com/flyfishxu/Kadb), Apache License 2.0.
   The ADB client used to talk to the TV.
+Light launchers offered by the app, all GNU General Public License v3.0:
+  FLauncher (https://github.com/osrosal/flauncher), Copyright the FLauncher contributors,
+    a fork of the original project at https://gitlab.com/flauncher/flauncher.
+  Lite TV Launcher (https://github.com/anujmv/lite-tv-launcher), Copyright anujmv.
+  LTvLauncher (https://github.com/leanbitlab-org/LtvLauncher), Copyright LeanBitLab.
+  The pictures in app/src/main/assets/launchers are screenshots from those three repositories,
+  used only to show what each launcher looks like before it is installed. The APKs themselves
+  are not part of this build: the phone downloads them from each project's GitHub release.
 
 AndroidX, Jetpack Compose, Material Components for Android: Apache License 2.0.
 
