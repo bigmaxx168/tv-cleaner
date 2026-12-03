@@ -27,6 +27,15 @@ class Prefs(context: Context) {
         store.edit().remove("last_host").remove("last_port").remove("last_pair_port").apply()
     }
 
+    /**
+     * The launcher this app switched off to make room for TV Cleaner Home. Kept so that putting
+     * the TV's own home screen back can turn it on again — a disabled launcher is invisible to
+     * every query the TV answers.
+     */
+    var stockLauncherOff: String
+        get() = store.getString("stock_launcher_off", "").orEmpty()
+        set(value) = store.edit().putString("stock_launcher_off", value).apply()
+
     fun rememberSend(file: SentFile) {
         val current = recentSends().toMutableList()
         current.add(0, file)

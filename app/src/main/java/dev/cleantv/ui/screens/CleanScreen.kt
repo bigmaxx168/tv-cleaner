@@ -14,6 +14,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CleaningServices
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.LinearProgressIndicator
@@ -21,20 +23,28 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.cleantv.AppState
 import dev.cleantv.CleanTvViewModel
+import dev.cleantv.Screen
 import dev.cleantv.tv.DebloatSuggestion
 import dev.cleantv.tv.DebloatTarget
 import dev.cleantv.ui.Body
 import dev.cleantv.ui.CalmCard
+import dev.cleantv.ui.ChoicePill
 import dev.cleantv.ui.EmptyState
+import dev.cleantv.ui.LauncherPreview
 import dev.cleantv.ui.PrimaryAction
-import dev.cleantv.ui.SecondaryAction
 import dev.cleantv.ui.SectionLabel
+import dev.cleantv.ui.StatusPill
 import dev.cleantv.ui.TextLink
+import dev.cleantv.ui.Tone
 import dev.cleantv.ui.TopBar
 import dev.cleantv.ui.theme.Tidy
 
@@ -48,6 +58,11 @@ import dev.cleantv.ui.theme.Tidy
 fun CleanScreen(state: AppState, vm: CleanTvViewModel) {
     LaunchedEffect(Unit) {
         if (state.apps.isEmpty()) vm.refreshApps(silent = true)
+    }
+
+    // The post-clean offer draws the TV's real apps on its preview shelf.
+    LaunchedEffect(state.cleanDone.isNotEmpty()) {
+        if (state.cleanDone.isNotEmpty() && state.launchable.isEmpty()) vm.refreshLaunchable()
     }
 
     val suggestions = dev.cleantv.tv.Debloat.suggestions(state.apps, state.home?.currentHomePkg)
@@ -96,23 +111,19 @@ fun CleanScreen(state: AppState, vm: CleanTvViewModel) {
 
             if (state.cleanDone.isNotEmpty()) {
                 item {
-                    CalmCard(containerColor = Tidy.VioletSoft, padding = PaddingValues(18.dp)) {
+                    CalmCard(padding = PaddingValues(18.dp)) {
                         Text(
                             text = "${state.cleanDone.size} ${if (state.cleanDone.size == 1) "app is" else "apps are"} off",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = Tidy.VioletInk,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = Tidy.GreenInk,
                         )
+                        Spacer(Modifier.height(14.dp))
+                        HomeOffer(state, vm)
                         Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = "Changed your mind? Put them all back in one go.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Tidy.VioletInk.copy(alpha = 0.8f),
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        SecondaryAction(
-                            text = "Switch them back on",
+                        TextLink(
+                            text = "Changed your mind? Switch them back on",
                             onClick = { vm.undoClean() },
-                            enabled = !state.cleanRunning,
+                            color = Tidy.Muted,
                         )
                     }
                 }
@@ -229,4 +240,80 @@ private fun CleanRow(row: DebloatSuggestion, checked: Boolean, onToggle: () -> U
             }
         }
     }
+}
+
+/**
+ * The step after a clean: offer the light home screen, with a picture of what it looks like
+ * and a chip for each look. One tap installs it if needed, applies the look, and hands Home
+ * over — behind a confirmation, because that is the one change that touches the TV's shell.
+ */
+@Composable
+private fun HomeOffer(state: AppState, vm: CleanTvViewModel) {
+    var picked by rememberSaveable { mutableStateOf<String?>(null) }
+
+    Text(
+        text = "Next: a calmer home screen",
+        style = MaterialTheme.typography.titleMedium,
+        color = Tidy.Ink,
+    )
+    Spacer(Modifier.height(6.dp))
+    Body(
+        "TV Cleaner Home shows your apps on one shelf instead of rows of recommendations. " +
+            "The TV's own launcher stays installed, and this can be undone at any time.",
+    )
+
+    val home = state.home
+    if (home == null || state.themes.isEmpty()) {
+        Spacer(Modifier.height(10.dp))
+        Text(
+            text = "Checking the TV's home screen…",
+            style = MaterialTheme.typography.bodyMedium,
+            color = Tidy.Muted,
+        )
+        return
+    }
+
+    val pack = state.themes.firstOrNull { it.id == (picked ?: state.activeTheme) } ?: state.themes.first()
+
+    Spacer(Modifier.height(12.dp))
+    // One tile per initial, so the shelf reads like four different apps rather than a stutter.
+    val shelf = state.launchable
+        .map { it.label }
+        .distinctBy { it.trim().firstOrNull()?.uppercaseChar() }
+    LauncherPreview(pack = pack, labels = shelf)
+    Spacer(Modifier.height(10.dp))
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        state.themes.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { theme ->
+                    ChoicePill(
+                        text = theme.name,
+                        selected = theme.id == pack.id,
+                        onClick = { picked = theme.id },
+                    )
+                }
+            }
+        }
+    }
+    Spacer(Modifier.height(12.dp))
+
+    when {
+        !home.installed -> PrimaryAction(
+            text = "Install and switch",
+            onClick = { vm.askToSetUpHome(pack) },
+            icon = Icons.Rounded.Download,
+        )
+        !home.oursIsHome -> PrimaryAction(
+            text = "Make it the home screen",
+            onClick = { vm.askToSetUpHome(pack) },
+            icon = Icons.Rounded.Home,
+        )
+        pack.id != state.activeTheme -> PrimaryAction(
+            text = "Put this look on the TV",
+            onClick = { vm.applyTheme(pack) },
+        )
+        else -> StatusPill("On the TV now", Tone.Good)
+    }
+
+    TextLink(text = "See all the looks", onClick = { vm.open(Screen.Look) })
 }

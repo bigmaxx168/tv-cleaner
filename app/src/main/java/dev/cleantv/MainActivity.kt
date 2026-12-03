@@ -160,6 +160,19 @@ private fun CleanTvRoot() {
         )
     }
 
+    if (state.pendingSetUpHome != null) {
+        ConfirmDialog(
+            title = "Make it the home screen?",
+            body = "TV Cleaner Home will open when the TV starts and when you press Home, with the " +
+                "look you picked. The TV's own launcher stays installed - if this TV insists on it, " +
+                "that one is switched off and can be switched back on from here at any time.",
+            confirmLabel = "Make it the home screen",
+            dismissLabel = "Not now",
+            onConfirm = { vm.confirmSetUpHome() },
+            onDismiss = { vm.cancelSetUpHome() },
+        )
+    }
+
     if (state.pendingHandover) {
         ConfirmDialog(
             title = "Make TV Cleaner Home the home screen?",

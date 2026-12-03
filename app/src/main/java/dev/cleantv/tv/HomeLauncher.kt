@@ -151,7 +151,17 @@ object HomeLauncher {
 
     /** Puts the TV's own home screen back, for the "use the TV's home screen again" action. */
     fun giveBackHome(conn: TvConnection, sdk: Int, stockComponent: String?): String? {
-        val target = stockComponent?.takeIf { it.contains('/') && !it.startsWith(PKG) }
+        val remembered = stockComponent?.takeIf { it.contains('/') && !it.startsWith(PKG) }
+
+        // A launcher that was switched off to make room for ours is invisible to every query,
+        // so turn it back on before asking Android where Home should go.
+        val candidates = buildList {
+            remembered?.substringBefore('/')?.let { add(it) }
+            addAll(disabledLaunchers(conn))
+        }.distinct().filter { it != PKG }
+        candidates.forEach { conn.shell("pm enable $it") }
+
+        val target = remembered
             ?: conn.shell("cmd package query-activities --brief $HOME_ARGS").output
                 .lineSequence()
                 .map { it.trim() }
@@ -167,6 +177,18 @@ object HomeLauncher {
         return if (now?.substringBefore('/') == pkg) null
         else "Android still points Home at ${now ?: "nothing"}. Open Settings > Apps > Default apps on the TV."
     }
+
+    /** Disabled packages whose names look like launchers, confirmed by a HOME intent filter. */
+    private fun disabledLaunchers(conn: TvConnection): List<String> =
+        conn.shell("pm list packages -d").lines()
+            .map { it.removePrefix("package:").trim() }
+            .filter { it.isNotEmpty() && it != PKG && LAUNCHERISH.containsMatchIn(it) }
+            .filter { pkg ->
+                conn.shell("dumpsys package $pkg | grep -m1 android.intent.category.HOME")
+                    .output.isNotBlank()
+            }
+
+    private val LAUNCHERISH = Regex("launcher|home|leanback|tvhome", RegexOption.IGNORE_CASE)
 
     private fun setHome(conn: TvConnection, sdk: Int) {
         if (sdk >= 29) conn.shell("cmd role add-role-holder --user 0 android.app.role.HOME $PKG")

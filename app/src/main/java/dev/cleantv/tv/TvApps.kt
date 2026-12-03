@@ -288,10 +288,15 @@ object TvApps {
         val query = connection.shell(
             "cmd package query-activities -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER",
         )
-        val packages = Regex("([A-Za-z0-9_.]+)/[A-Za-z0-9_.$]+")
+        // Two shapes in the wild: `pkg/.Activity` on one line, and the dumpsys-style
+        // ActivityInfo block where the package sits on its own `packageName=` line.
+        val slashed = Regex("([A-Za-z0-9_.]+)/[A-Za-z0-9_.$]+")
             .findAll(query.output)
             .map { it.groupValues[1] }
-            .toSet()
+        val fielded = Regex("^\\s*packageName=([A-Za-z0-9_.]+)\\s*$", RegexOption.MULTILINE)
+            .findAll(query.output)
+            .map { it.groupValues[1] }
+        val packages = (slashed + fielded).toSet()
         if (packages.isEmpty()) {
             // Older TVs have no `query-activities`; fall back to everything the user installed.
             val thirdParty = connection.shell("pm list packages -3").lines()

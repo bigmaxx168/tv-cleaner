@@ -129,6 +129,8 @@ data class AppState(
     val pendingClean: Boolean = false,
     val cleanDone: List<String> = emptyList(),
     val cleanRunning: Boolean = false,
+    /** The look to put on the TV when the post-clean offer is confirmed; null when nothing is pending. */
+    val pendingSetUpHome: String? = null,
     val busy: Busy? = null,
     val banner: Banner? = null,
 ) {
@@ -504,6 +506,10 @@ class CleanTvViewModel(application: Application) : AndroidViewModel(application)
                 )
             }
             refreshApps(silent = true)
+            // The offer that follows a clean needs to know what the TV's home screen is right now,
+            // and which apps it could draw on the preview shelf.
+            refreshLook(silent = true)
+            refreshLaunchable()
             when {
                 done.isEmpty() -> banner(
                     "The TV would not switch any of those off. It may protect them.",
@@ -723,11 +729,16 @@ class CleanTvViewModel(application: Application) : AndroidViewModel(application)
             result
                 .onSuccess { outcome ->
                     when (outcome) {
-                        is Handover.Done -> banner(
-                            if (outcome.disabledStock == null) "Home is now TV Cleaner Home"
-                            else "Home is now TV Cleaner Home — the TV's own launcher was switched off",
-                            BannerKind.Success,
-                        )
+                        is Handover.Done -> {
+                            // Remember what was switched off, so "put the TV's home screen back"
+                            // can turn it on again.
+                            outcome.disabledStock?.let { prefs.stockLauncherOff = it }
+                            banner(
+                                if (outcome.disabledStock == null) "Home is now TV Cleaner Home"
+                                else "Home is now TV Cleaner Home — the TV's own launcher was switched off",
+                                BannerKind.Success,
+                            )
+                        }
                         is Handover.AlreadyHome -> banner("TV Cleaner Home is already the home screen", BannerKind.Info)
                         is Handover.Failed -> banner(outcome.message, BannerKind.Problem)
                         is Handover.RolledBack -> banner(outcome.message, BannerKind.Problem)
@@ -743,10 +754,78 @@ class CleanTvViewModel(application: Application) : AndroidViewModel(application)
 
     fun cancelUninstallHome() = _state.update { it.copy(pendingUninstallHome = false) }
 
+    /**
+     * The offer that follows a clean: install the launcher if it is not there yet, put the
+     * chosen look on it, and hand Home over — one tap, one confirmation.
+     */
+    fun askToSetUpHome(pack: ThemePack) =
+        _state.update { it.copy(pendingSetUpHome = pack.id) }
+
+    fun cancelSetUpHome() = _state.update { it.copy(pendingSetUpHome = null) }
+
+    fun confirmSetUpHome() {
+        val id = _state.value.pendingSetUpHome
+        _state.update { it.copy(pendingSetUpHome = null) }
+        setUpHome(_state.value.themes.firstOrNull { it.id == id })
+    }
+
+    private fun setUpHome(pack: ThemePack?) {
+        val conn = connection ?: return
+        val sdk = _state.value.device?.sdk ?: 30
+        val context = getApplication<Application>()
+        viewModelScope.launch {
+            _state.update { it.copy(busy = Busy("Setting up the home screen", "Sending it to the TV")) }
+            val result = runCatching {
+                withContext(Dispatchers.IO) {
+                    if (_state.value.home?.installed != true) {
+                        val apk = File(context.cacheDir, "cleantv-home.apk")
+                        context.assets.open("home.apk").use { input ->
+                            apk.outputStream().use { output -> input.copyTo(output) }
+                        }
+                        val error = HomeLauncher.install(conn, apk)
+                        apk.delete()
+                        if (error != null) throw TvException(error)
+                    }
+                    if (pack != null) {
+                        val dock = Look.dockOf(Look.readConfig(conn))
+                        Look.apply(conn, pack.config, pack.wallpaper, dock)
+                    }
+                    HomeLauncher.handOver(conn, sdk)
+                }
+            }
+            _state.update { it.copy(busy = null) }
+            result
+                .onSuccess { outcome ->
+                    when (outcome) {
+                        is Handover.Done -> {
+                            // Remember what was switched off, so "put the TV's home screen back"
+                            // can turn it on again.
+                            outcome.disabledStock?.let { prefs.stockLauncherOff = it }
+                            banner(
+                                if (outcome.disabledStock == null) "Home is now TV Cleaner Home"
+                                else "Home is now TV Cleaner Home — the TV's own launcher was switched off",
+                                BannerKind.Success,
+                            )
+                        }
+                        is Handover.AlreadyHome -> banner(
+                            "TV Cleaner Home is already the home screen",
+                            BannerKind.Info,
+                        )
+                        is Handover.Failed -> banner(outcome.message, BannerKind.Problem)
+                        is Handover.RolledBack -> banner(outcome.message, BannerKind.Problem)
+                    }
+                }
+                .onFailure { banner(friendly(it), BannerKind.Problem) }
+            refreshLook(silent = true)
+            refreshApps(silent = true)
+        }
+    }
+
     fun uninstallHome() {
         val conn = connection ?: return
         val sdk = _state.value.device?.sdk ?: 30
-        val stock = _state.value.home?.currentHome?.takeIf { !it.startsWith(HomeLauncher.PKG) }
+        val stock = prefs.stockLauncherOff.takeIf { it.isNotBlank() }
+            ?: _state.value.home?.currentHome?.takeIf { !it.startsWith(HomeLauncher.PKG) }
         _state.update { it.copy(pendingUninstallHome = false) }
         viewModelScope.launch {
             _state.update { it.copy(busy = Busy("Removing the home screen", "Putting the TV's own launcher back")) }
@@ -760,8 +839,12 @@ class CleanTvViewModel(application: Application) : AndroidViewModel(application)
             _state.update { it.copy(busy = null) }
             result
                 .onSuccess { problem ->
-                    if (problem == null) banner("The TV is back on its own home screen", BannerKind.Success)
-                    else banner(problem, BannerKind.Problem)
+                    if (problem == null) {
+                        prefs.stockLauncherOff = ""
+                        banner("The TV is back on its own home screen", BannerKind.Success)
+                    } else {
+                        banner(problem, BannerKind.Problem)
+                    }
                 }
                 .onFailure { banner(friendly(it), BannerKind.Problem) }
             refreshLook(silent = true)
