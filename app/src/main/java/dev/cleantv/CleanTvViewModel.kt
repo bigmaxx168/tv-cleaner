@@ -460,6 +460,9 @@ class CleanTvViewModel(application: Application) : AndroidViewModel(application)
         _state.update { it.copy(cleanPicked = next) }
     }
 
+    /** Back to the recommended set — the same one the screen opens with. */
+    fun pickRecommendedClean() = _state.update { it.copy(cleanPicked = null) }
+
     fun pickAllClean() {
         _state.update { it.copy(cleanPicked = cleanSuggestions().map { it.app.pkg }.toSet()) }
     }
@@ -508,7 +511,9 @@ class CleanTvViewModel(application: Application) : AndroidViewModel(application)
                     busy = null,
                     cleanRunning = false,
                     cleanDone = done.toList(),
-                    cleanPicked = emptySet(),
+                    // Back to the recommended set, so a second visit opens with ticks on the
+                    // apps that arrived since, rather than a blank list.
+                    cleanPicked = null,
                 )
             }
             refreshApps(silent = true)

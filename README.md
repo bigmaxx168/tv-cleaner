@@ -26,8 +26,11 @@ An Android phone app that tidies up an Android TV over your own Wi-Fi, using ADB
   you watch. Everything that changes how the TV behaves — the keyboard, casting, voice
   search, YouTube itself — starts unticked, so it is a deliberate choice rather than a
   default. The list is curated in `tv/Debloat.kt` and is deliberately short; it never
-  offers a CORE package or the launcher that is currently the home screen. One button
-  switches the ticked apps off, and one button puts the whole batch back.
+  offers a CORE package or the launcher that is currently the home screen. The safe set is
+  ticked before the screen opens, so the default clean is one press of the button; the
+  chips at the top switch between **Recommended**, **All** and **None**, and the button
+  names the recommended set when that is what is ticked. One button switches the ticked
+  apps off, and one button puts the whole batch back.
   When a clean finishes, the same screen offers **TV Cleaner Home** with a picture of what
   it looks like: the look's own wallpaper, the clock and a shelf of the TV's real apps. Pick
   one of the five looks with the chips, and one button installs the launcher, applies that

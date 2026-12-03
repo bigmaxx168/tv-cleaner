@@ -40,6 +40,7 @@ import dev.cleantv.ui.CalmCard
 import dev.cleantv.ui.ChoicePill
 import dev.cleantv.ui.EmptyState
 import dev.cleantv.ui.LauncherPreview
+import dev.cleantv.ui.Note
 import dev.cleantv.ui.PrimaryAction
 import dev.cleantv.ui.SectionLabel
 import dev.cleantv.ui.StatusPill
@@ -66,8 +67,8 @@ fun CleanScreen(state: AppState, vm: CleanTvViewModel) {
     }
 
     val suggestions = dev.cleantv.tv.Debloat.suggestions(state.apps, state.home?.currentHomePkg)
-    val picked = state.cleanPicked
-        ?: suggestions.filter { it.onByDefault }.map { it.app.pkg }.toSet()
+    val defaults = suggestions.filter { it.onByDefault }.map { it.app.pkg }.toSet()
+    val picked = state.cleanPicked ?: defaults
     val total = suggestions.size
     val chosen = suggestions.count { it.app.pkg in picked }
 
@@ -106,6 +107,59 @@ fun CleanScreen(state: AppState, vm: CleanTvViewModel) {
                             "running in the background. Nothing is deleted, and every one of them " +
                             "can be switched back on.",
                     )
+                    if (defaults.isNotEmpty()) {
+                        Spacer(Modifier.height(12.dp))
+                        Note(
+                            "The recommended ${if (defaults.size == 1) "app is" else "${defaults.size} apps are"} " +
+                                "already ticked. Untick anything you want to keep — the ones that change " +
+                                "how the TV works are left off on purpose.",
+                            tone = Tone.Good,
+                        )
+                    } else if (total > 0) {
+                        Spacer(Modifier.height(12.dp))
+                        Note(
+                            "Everything on the recommended list is already switched off on this TV. " +
+                                "What is left changes how the TV works, so nothing is ticked for you — " +
+                                "pick only what you can do without.",
+                            tone = Tone.Neutral,
+                        )
+                    }
+                }
+            }
+
+            if (total > 0) {
+                item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (defaults.isNotEmpty()) {
+                            ChoicePill(
+                                text = "Recommended",
+                                selected = picked == defaults,
+                                onClick = { vm.pickRecommendedClean() },
+                            )
+                        }
+                        ChoicePill(
+                            text = "All",
+                            selected = picked.size == total,
+                            onClick = { vm.pickAllClean() },
+                        )
+                        ChoicePill(
+                            text = "None",
+                            selected = picked.isEmpty(),
+                            onClick = { vm.pickNoClean() },
+                        )
+                        Spacer(Modifier.weight(1f))
+                        Text(
+                            text = "$chosen of $total",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Tidy.Muted,
+                        )
+                    }
                 }
             }
 
@@ -175,21 +229,11 @@ fun CleanScreen(state: AppState, vm: CleanTvViewModel) {
 
         if (total > 0) {
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextLink(text = "Pick all", onClick = { vm.pickAllClean() })
-                    TextLink(text = "None", onClick = { vm.pickNoClean() })
-                    Spacer(Modifier.weight(1f))
-                    Text(
-                        text = "$chosen of $total picked",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = Tidy.Muted,
-                    )
-                    Spacer(Modifier.width(6.dp))
-                }
-                Spacer(Modifier.height(4.dp))
                 PrimaryAction(
                     text = when {
                         chosen == 0 -> "Nothing picked"
+                        picked == defaults && chosen == 1 -> "Switch off the recommended app"
+                        picked == defaults -> "Switch off $chosen recommended apps"
                         chosen == 1 -> "Switch off 1 app"
                         else -> "Switch off $chosen apps"
                     },
