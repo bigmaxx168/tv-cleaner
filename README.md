@@ -51,6 +51,11 @@ An Android phone app that tidies up an Android TV over your own Wi-Fi, using ADB
 - **Storage** — free/used space, and a cache trim that deletes nothing visible.
 - **DNS filter** — set the TV's Private DNS to a filtering resolver (Cloudflare Family,
   AdGuard Family, Quad9, CleanBrowsing, or a NextDNS hostname).
+- **YouTube+** — one button installs **TizenTube Cobalt**, the open-source YouTube client
+  with the ads and sponsored segments removed. The phone downloads the release APK (80 MB
+  for 32-bit TVs, 153 MB for 64-bit ones), checks that the file really is that package, and
+  installs it on the TV. The TV's own YouTube is left installed, and YouTube+ can be opened
+  or removed from the same screen.
 - **Copy an app** — install an app from the phone onto the TV, split APKs included, with
   the size shown first and a free-space check before anything is sent.
 

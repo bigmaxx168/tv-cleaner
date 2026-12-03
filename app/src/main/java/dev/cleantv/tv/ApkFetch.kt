@@ -6,16 +6,15 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * Fetches a launcher APK from GitHub on the phone, so the TV never needs internet access.
+ * Fetches a pinned APK from GitHub on the phone, so the TV never needs internet access.
  *
  * Redirects are followed by hand (GitHub sends the asset to a second host), the size is capped,
  * and a download that comes back as an error page is rejected rather than handed to `pm install`.
  */
-object LauncherFetch {
-    private const val MAX_BYTES = 40L * 1024 * 1024
+object ApkFetch {
     private const val MIN_BYTES = 20_000L
 
-    fun download(url: String, dest: File): File {
+    fun download(url: String, dest: File, maxBytes: Long): File {
         var current = URL(url)
         var redirects = 0
         while (true) {
@@ -30,10 +29,10 @@ object LauncherFetch {
                         continue
                     }
                     200 -> {
-                        if (conn.contentLengthLong > MAX_BYTES) {
-                            throw TvException("That file is larger than a launcher should be.")
+                        if (conn.contentLengthLong > maxBytes) {
+                            throw TvException("That file is larger than it should be, so it was not downloaded.")
                         }
-                        copy(conn, dest)
+                        copy(conn, dest, maxBytes)
                         return dest
                     }
                     else -> throw TvException(
@@ -60,7 +59,7 @@ object LauncherFetch {
         throw TvException(explain(error), error)
     }
 
-    private fun copy(conn: HttpURLConnection, dest: File) {
+    private fun copy(conn: HttpURLConnection, dest: File, maxBytes: Long) {
         var written = 0L
         conn.inputStream.use { input ->
             dest.outputStream().use { output ->
@@ -69,8 +68,8 @@ object LauncherFetch {
                     val read = input.read(buffer)
                     if (read < 0) break
                     written += read
-                    if (written > MAX_BYTES) {
-                        throw TvException("The download grew past a launcher's size and was stopped.")
+                    if (written > maxBytes) {
+                        throw TvException("The download kept growing past its size and was stopped.")
                     }
                     output.write(buffer, 0, read)
                 }

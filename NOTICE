@@ -24,6 +24,12 @@ Light launchers offered by the app, all GNU General Public License v3.0:
   used only to show what each launcher looks like before it is installed. The APKs themselves
   are not part of this build: the phone downloads them from each project's GitHub release.
 
+TizenTube Cobalt (https://github.com/reisxd/TizenTubeCobalt), BSD-3-Clause, Copyright reisxd
+  and the TizenTube contributors.
+  Offered from the YouTube+ screen by name only: the app is not part of this build, and the
+  phone downloads the release APK from that project's GitHub page when the owner asks for it.
+  YouTube+ is not affiliated with Google or YouTube.
+
 AndroidX, Jetpack Compose, Material Components for Android: Apache License 2.0.
 
 Licensing of the combined work:

@@ -59,6 +59,7 @@ import dev.cleantv.ui.screens.LookScreen
 import dev.cleantv.ui.screens.MyTvScreen
 import dev.cleantv.ui.screens.RemoteScreen
 import dev.cleantv.ui.screens.StorageScreen
+import dev.cleantv.ui.screens.YoutubeScreen
 import dev.cleantv.ui.theme.CleanTvTheme
 import dev.cleantv.ui.theme.Tidy
 
@@ -122,6 +123,7 @@ private fun CleanTvRoot() {
                     Screen.Dns -> DnsScreen(state, vm)
                     Screen.CopyApp -> CopyAppScreen(state, vm)
                     Screen.Backups -> BackupsScreen(state, vm)
+                    Screen.Youtube -> YoutubeScreen(state, vm)
                 }
             }
         }
@@ -219,6 +221,32 @@ private fun CleanTvRoot() {
             dismissLabel = "Keep TV Cleaner Home",
             onConfirm = { vm.uninstallHome() },
             onDismiss = { vm.cancelUninstallHome() },
+        )
+    }
+
+    if (state.pendingYoutubePlus) {
+        val size = state.youtube?.asset?.size ?: "80 MB"
+        ConfirmDialog(
+            title = "Install YouTube+ on the TV?",
+            body = "This phone downloads TizenTube ($size) from GitHub and sends it to the TV. " +
+                "It is the open-source YouTube client with the ads removed, not an app from Google. " +
+                "The TV's own YouTube stays installed.",
+            confirmLabel = "Download and install",
+            dismissLabel = "Not now",
+            onConfirm = { vm.confirmYoutubePlus() },
+            onDismiss = { vm.cancelYoutubePlus() },
+        )
+    }
+
+    if (state.pendingRemoveYoutube) {
+        ConfirmDialog(
+            title = "Remove YouTube+ from the TV?",
+            body = "The app is uninstalled from the TV. Your sign-in and watch history inside it go " +
+                "with it — the TV's own YouTube is not affected.",
+            confirmLabel = "Remove it",
+            dismissLabel = "Keep it",
+            onConfirm = { vm.removeYoutubePlus() },
+            onDismiss = { vm.cancelRemoveYoutube() },
         )
     }
 }

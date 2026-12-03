@@ -16,6 +16,7 @@ import dev.cleantv.data.Snapshot
 import dev.cleantv.data.SnapshotPackage
 import dev.cleantv.data.Wallpaper
 import dev.cleantv.tv.AppDetails
+import dev.cleantv.tv.ApkFetch
 import dev.cleantv.tv.Debloat
 import dev.cleantv.tv.DebloatSuggestion
 import dev.cleantv.tv.DeviceInfo
@@ -27,7 +28,6 @@ import dev.cleantv.tv.Handover
 import dev.cleantv.tv.HomeLauncher
 import dev.cleantv.tv.HomeLauncherState
 import dev.cleantv.tv.KnownApps
-import dev.cleantv.tv.LauncherFetch
 import dev.cleantv.tv.LauncherOption
 import dev.cleantv.tv.LightLaunchers
 import dev.cleantv.tv.Look
@@ -40,6 +40,8 @@ import dev.cleantv.tv.TvApps
 import dev.cleantv.tv.TvConnection
 import dev.cleantv.tv.TvException
 import dev.cleantv.tv.TvScreenshot
+import dev.cleantv.tv.YoutubePlus
+import dev.cleantv.tv.YoutubePlusState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -64,6 +66,7 @@ sealed interface Screen {
     data object Dns : Screen
     data object CopyApp : Screen
     data object Backups : Screen
+    data object Youtube : Screen
 }
 
 enum class AppFilter { All, Preinstalled, Disabled, Installed }
@@ -137,6 +140,11 @@ data class AppState(
     val cleanRunning: Boolean = false,
     /** The look to put on the TV when the post-clean offer is confirmed; null when nothing is pending. */
     val pendingSetUpHome: String? = null,
+    val youtube: YoutubePlusState? = null,
+    val youtubeLoading: Boolean = false,
+    /** The download-and-install of YouTube+ the user just asked for, waiting for the dialog. */
+    val pendingYoutubePlus: Boolean = false,
+    val pendingRemoveYoutube: Boolean = false,
     val busy: Busy? = null,
     val banner: Banner? = null,
 ) {
@@ -712,7 +720,7 @@ class CleanTvViewModel(application: Application) : AndroidViewModel(application)
                             _state.update {
                                 it.copy(busy = Busy("Downloading ${launcher.name}", "${launcher.size} from GitHub"))
                             }
-                            LauncherFetch.download(launcher.apkUrl, apk)
+                            ApkFetch.download(launcher.apkUrl, apk, maxBytes = 40L * 1024 * 1024)
                             val info = context.packageManager.getPackageArchiveInfo(apk.path, 0)
                             if (info?.packageName != launcher.pkg) {
                                 throw TvException(
@@ -772,6 +780,137 @@ class CleanTvViewModel(application: Application) : AndroidViewModel(application)
         if (pkg == null) return
         if (pkg == HomeLauncher.PKG || LightLaunchers.all.any { it.pkg == pkg }) return
         prefs.stockLauncherOff = pkg
+    }
+
+    // ------------------------------------------------------------- YouTube+
+
+    fun openYoutube() {
+        open(Screen.Youtube)
+        if (_state.value.youtube == null) refreshYoutube(silent = true)
+    }
+
+    fun refreshYoutube(silent: Boolean = false) {
+        val conn = connection ?: return
+        viewModelScope.launch {
+            if (!silent) _state.update { it.copy(youtubeLoading = true) }
+            runCatching { withContext(Dispatchers.IO) { YoutubePlus.state(conn) } }
+                .onSuccess { youtube ->
+                    _state.update { it.copy(youtube = youtube, youtubeLoading = false) }
+                }
+                .onFailure { error ->
+                    _state.update { it.copy(youtubeLoading = false) }
+                    if (!silent) banner(friendly(error), BannerKind.Problem)
+                }
+        }
+    }
+
+    fun askForYoutubePlus() = _state.update { it.copy(pendingYoutubePlus = true) }
+
+    fun cancelYoutubePlus() = _state.update { it.copy(pendingYoutubePlus = false) }
+
+    fun confirmYoutubePlus() {
+        _state.update { it.copy(pendingYoutubePlus = false) }
+        installYoutubePlus()
+    }
+
+    /**
+     * Downloads the pinned release on the phone, checks that the file really is TizenTube, then
+     * installs it on the TV. The TV's own YouTube is left exactly as it is.
+     */
+    fun installYoutubePlus() {
+        val conn = connection ?: return
+        if (_state.value.busy != null) return
+        val context = getApplication<Application>()
+        viewModelScope.launch {
+            _state.update { it.copy(busy = Busy("Downloading YouTube+", "Finding the right build for this TV")) }
+            val result = runCatching {
+                withContext(Dispatchers.IO) {
+                    val asset = YoutubePlus.assetFor(conn)
+                    val apk = File(context.cacheDir, "youtube-plus.apk")
+                    try {
+                        _state.update {
+                            it.copy(
+                                busy = Busy(
+                                    "Downloading YouTube+",
+                                    "${asset.size} from GitHub — keep this screen open",
+                                ),
+                            )
+                        }
+                        ApkFetch.download(asset.url, apk, maxBytes = 200L * 1024 * 1024)
+                        val info = context.packageManager.getPackageArchiveInfo(apk.path, 0)
+                        if (info?.packageName != YoutubePlus.PKG) {
+                            throw TvException("The file GitHub sent is not YouTube+. Nothing was installed.")
+                        }
+                        _state.update {
+                            it.copy(
+                                busy = Busy(
+                                    "Installing YouTube+",
+                                    "Sending ${asset.size} to the TV — this can take a minute",
+                                ),
+                            )
+                        }
+                        val error = YoutubePlus.install(conn, apk)
+                        if (error != null) throw TvException(error)
+                    } finally {
+                        apk.delete()
+                    }
+                    YoutubePlus.state(conn)
+                }
+            }
+            _state.update { it.copy(busy = null) }
+            result
+                .onSuccess { youtube ->
+                    _state.update { it.copy(youtube = youtube) }
+                    banner(
+                        "YouTube+ is on the TV. Open it from here, or from the TV's own app list.",
+                        BannerKind.Success,
+                    )
+                    refreshApps(silent = true)
+                }
+                .onFailure { banner(friendly(it), BannerKind.Problem) }
+        }
+    }
+
+    fun openYoutubePlus() {
+        val conn = connection ?: return
+        viewModelScope.launch {
+            _state.update { it.copy(busy = Busy("Opening YouTube+", "On the TV")) }
+            val result = runCatching { withContext(Dispatchers.IO) { YoutubePlus.open(conn) } }
+            _state.update { it.copy(busy = null) }
+            result
+                .onSuccess { error -> if (error != null) banner(error, BannerKind.Problem) }
+                .onFailure { banner(friendly(it), BannerKind.Problem) }
+        }
+    }
+
+    fun askToRemoveYoutube() = _state.update { it.copy(pendingRemoveYoutube = true) }
+
+    fun cancelRemoveYoutube() = _state.update { it.copy(pendingRemoveYoutube = false) }
+
+    fun removeYoutubePlus() {
+        val conn = connection ?: return
+        _state.update { it.copy(pendingRemoveYoutube = false) }
+        viewModelScope.launch {
+            _state.update { it.copy(busy = Busy("Removing YouTube+", "From the TV")) }
+            val result = runCatching { withContext(Dispatchers.IO) { YoutubePlus.remove(conn) } }
+            _state.update { it.copy(busy = null) }
+            result
+                .onSuccess { error ->
+                    if (error != null) {
+                        banner(error, BannerKind.Problem)
+                    } else {
+                        _state.update {
+                            it.copy(
+                                youtube = it.youtube?.copy(installed = false, versionName = null)
+                                    ?: YoutubePlusState(false, null),
+                            )
+                        }
+                        banner("YouTube+ was removed from the TV.", BannerKind.Info)
+                        refreshApps(silent = true)
+                    }
+                }
+                .onFailure { banner(friendly(it), BannerKind.Problem) }
+        }
     }
 
     // ------------------------------------------------------------- home screen look

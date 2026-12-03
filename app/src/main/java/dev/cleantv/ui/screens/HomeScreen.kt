@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.SettingsRemote
+import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material.icons.rounded.Upload
@@ -166,6 +167,18 @@ fun HomeScreen(state: AppState, vm: CleanTvViewModel) {
 
             TileGrid(
                 tiles = listOf(
+                    { modifier ->
+                        ActionTile(
+                            icon = Icons.Rounded.SmartDisplay,
+                            title = "YouTube+",
+                            subtitle = "Ad-free YouTube",
+                            badge = if (state.youtube?.installed == true) "On the TV" else "TizenTube",
+                            onClick = { vm.openYoutube() },
+                            modifier = modifier,
+                            tint = Tidy.Pink,
+                            plate = Tidy.PinkSoft,
+                        )
+                    },
                     { modifier ->
                         ActionTile(
                             icon = Icons.Rounded.Tv,

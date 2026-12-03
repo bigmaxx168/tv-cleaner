@@ -71,22 +71,8 @@ object HomeLauncher {
     }
 
     /** Installs the APK, replacing an older copy of ours. Returns null on success, else the TV's own words. */
-    fun install(conn: TvConnection, apk: File): String? {
-        conn.push(apk, APK_TMP)
-        val result = conn.shell("pm install -r -d $APK_TMP")
-        conn.shell("rm -f $APK_TMP")
-        val text = result.output.trim()
-        return when {
-            text.contains("Success") -> null
-            text.contains("UPDATE_INCOMPATIBLE") ->
-                "Another app with the same name, signed with a different key, is on the TV. " +
-                    "Uninstall it on the TV first, then try again."
-            text.contains("VERIFICATION_FAILURE") || text.contains("INSTALL_FAILED_ABORTED") ->
-                "The TV's Play Protect blocked this app. Choose a different launcher from the list."
-            text.isBlank() -> "The TV did not say whether the install worked."
-            else -> text.take(300)
-        }
-    }
+    fun install(conn: TvConnection, apk: File): String? =
+        ApkInstall.install(conn, apk, APK_TMP, "this launcher")
 
     fun uninstall(conn: TvConnection): String? {
         val text = conn.shell("pm uninstall $PKG").output.trim()
