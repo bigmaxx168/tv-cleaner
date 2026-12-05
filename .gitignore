@@ -26,3 +26,6 @@ desktop.ini
 
 # Local scratch: device data pulled off a phone before wiping it
 .local-preserved/
+
+# Playwright MCP page snapshots
+.playwright-mcp/

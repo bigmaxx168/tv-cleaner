@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TV Cleaner — Privacy Policy</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 48px 20px 96px;
+    background: #ECECF1; color: #16161C;
+    font: 17px/1.65 -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main {
+    max-width: 720px; margin: 0 auto;
+    background: #fff; border: 1px solid #E2E2EA; border-radius: 24px;
+    padding: 44px 40px;
+    box-shadow: 0 12px 32px rgba(24, 24, 40, .07);
+  }
+  .mark {
+    width: 64px; height: 64px; border-radius: 18px; background: #D1FE17;
+    display: grid; place-items: center; margin-bottom: 22px;
+  }
+  .mark span { font-size: 30px; }
+  h1 { margin: 0 0 6px; font-size: 32px; letter-spacing: -.5px; }
+  .updated { margin: 0 0 32px; color: #6A6A78; font-size: 15px; }
+  h2 { margin: 34px 0 10px; font-size: 20px; letter-spacing: -.2px; }
+  p, li { margin: 0 0 12px; }
+  ul { margin: 0 0 12px; padding-left: 22px; }
+  code { background: #F2F2F6; padding: 1px 6px; border-radius: 6px; font-size: 15px; }
+  a { color: #16161C; }
+  .note {
+    background: #F7F7FA; border: 1px solid #E6E6EE; border-radius: 14px;
+    padding: 16px 18px; margin: 20px 0;
+  }
+  footer { margin-top: 40px; color: #6A6A78; font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="mark"><span>📺</span></div>
+  <h1>Privacy Policy for TV Cleaner</h1>
+  <p class="updated">Last updated: 5 December 2026</p>
+
+  <p>TV Cleaner is an Android app that connects to an Android TV on your own Wi-Fi network so
+  you can review its apps, switch some of them off, change its home screen, use your phone as
+  a remote, and send files to it.</p>
+
+  <div class="note">
+    <strong>The short version:</strong> TV Cleaner does not collect your data. There is no
+    account, no sign-in, no analytics, no advertising, no crash reporting, and no server owned
+    by us. Everything the app knows stays on your phone and on your TV.
+  </div>
+
+  <h2>What the app does not collect</h2>
+  <ul>
+    <li>No name, email address, phone number or account of any kind.</li>
+    <li>No location data.</li>
+    <li>No contacts, photos, call logs, SMS or calendar data.</li>
+    <li>No advertising identifier and no analytics or attribution SDK.</li>
+    <li>No usage statistics, and nothing is uploaded to us.</li>
+  </ul>
+
+  <h2>What stays on your phone</h2>
+  <p>The app keeps a small amount of information in its own private storage, and only there:</p>
+  <ul>
+    <li>The address of the TV you connected to last, so the app can try it again next time.</li>
+    <li>The ADB host key the app generated, which is what lets your TV remember that it
+      approved this phone.</li>
+    <li>Backups you take: a JSON file listing which apps were switched off, the current home
+      screen and the DNS setting.</li>
+    <li>A short list of files you sent, so the screen can show recent activity.</li>
+    <li>Any photo you picked as a TV wallpaper, resized and kept inside the app.</li>
+  </ul>
+  <p>Uninstalling TV Cleaner deletes all of it. Android's own backup feature may include app
+  data if you have it switched on; that is your phone's setting, not something this app
+  controls.</p>
+
+  <h2>Your local network</h2>
+  <p>TV Cleaner connects directly to your TV over your Wi-Fi network using ADB (Android Debug
+  Bridge), on the port the TV advertises. The connection is between your phone and your TV
+  only. No traffic passes through us or through any third party.</p>
+  <p>To find the TV, the app can scan your local network for devices with debugging switched
+  on. The scan stays on your network and its results are not stored anywhere except the
+  address you choose to connect to.</p>
+
+  <h2>Downloads from GitHub</h2>
+  <p>Two features fetch an app package from a public GitHub release, because the file is too
+  large or too frequently updated to ship inside TV Cleaner:</p>
+  <ul>
+    <li>the three optional light launchers (FLauncher, Lite Launcher, LTvLauncher);</li>
+    <li>YouTube+ (TizenTube Cobalt).</li>
+  </ul>
+  <p>These downloads only happen when you tap the button for them. The request goes to
+  <code>github.com</code>, which — like any web server — can see your IP address and the file
+  you asked for. No other information about you is sent. Before anything is installed, the app
+  checks that the downloaded file really is the package it claims to be; if it is not, the file
+  is discarded and the install is refused.</p>
+
+  <h2>Permissions, and why they are there</h2>
+  <ul>
+    <li><strong>Internet and network state</strong> — to reach the TV on your Wi-Fi and to
+      download the optional packages above.</li>
+    <li><strong>Wi-Fi state and multicast</strong> — to discover TVs on the local network.</li>
+    <li><strong>Local network access</strong> (Android 16 and later) — the same thing, declared
+      the way newer Android versions require.</li>
+    <li><strong>Photos</strong> — only when you pick a picture to use as the TV's wallpaper, and
+      only the picture you pick.</li>
+  </ul>
+  <p>TV Cleaner does not request access to your location, contacts, microphone, camera or
+  files in general.</p>
+
+  <h2>Children</h2>
+  <p>TV Cleaner is a utility for setting up a television. It is not directed at children, and
+  it collects no data from anyone, including children.</p>
+
+  <h2>Changes to this policy</h2>
+  <p>If a future version of the app starts doing something this page does not describe, this
+  page will be updated before that version is released, and the date at the top will change.</p>
+
+  <h2>Contact</h2>
+  <p>Questions about this policy or about the app: <a href="mailto:EMAIL">EMAIL</a>.</p>
+
+  <footer>TV Cleaner is free software under the GNU General Public License v3.0.</footer>
+</main>
+</body>
+</html>
