@@ -52,7 +52,7 @@ WHAT IT DOES NOT DO
 
 Some TVs hide the developer menu under a different name. The app lists the paths it knows for common brands, and warns you when a package is one the TV needs to keep working.
 
-TV Cleaner is free software under the GNU General Public License v3. The source code is at REPO_URL.
+TV Cleaner is free software under the GNU General Public License v3. The source code is at https://github.com/bigmaxx168/tv-cleaner.
 ```
 
 ## What goes where in the console
