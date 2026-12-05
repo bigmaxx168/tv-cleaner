@@ -67,6 +67,6 @@ TV Cleaner is free software under the GNU General Public License v3. The source 
 | Phone screenshots | `play/screenshots/*.png` (1080×1920) |
 | Category | Tools |
 | Tags | Android TV, remote control, launcher |
-| Contact email | *(your support address — public on the listing)* |
+| Contact email | `elzylabs999@gmail.com` |
 | Website | optional; the GitHub repo is enough |
-| Privacy policy | `https://USERNAME.github.io/REPO/privacy.html` |
+| Privacy policy | `https://bigmaxx168.github.io/tv-cleaner/privacy.html` |
