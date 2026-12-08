@@ -29,3 +29,5 @@ desktop.ini
 
 # Playwright MCP page snapshots
 .playwright-mcp/
+# Local fdroidserver workspace: index, metadata mirror and the repo signing key
+.fdroid/

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TV Cleaner — F-Droid repository</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: grid; place-items: center;
+    background: #ECECF1; color: #16161C; padding: 32px 20px;
+    font: 17px/1.6 -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main {
+    max-width: 600px; width: 100%;
+    background: #fff; border: 1px solid #E2E2EA; border-radius: 28px;
+    padding: 44px 40px; box-shadow: 0 12px 32px rgba(24, 24, 40, .07);
+  }
+  .mark {
+    width: 88px; height: 88px; border-radius: 24px; background: #D1FE17;
+    display: grid; place-items: center; margin-bottom: 24px;
+  }
+  .mark svg { width: 56px; height: 56px; }
+  h1 { margin: 0 0 8px; font-size: 32px; letter-spacing: -.8px; }
+  h2 { margin: 32px 0 10px; font-size: 19px; letter-spacing: -.2px; }
+  p { margin: 0 0 14px; color: #4A4A58; }
+  ol { margin: 0 0 16px; padding-left: 22px; color: #4A4A58; }
+  ol li { margin-bottom: 8px; }
+  code, .mono {
+    font-family: "SFMono-Regular", Consolas, monospace; font-size: 14px;
+    background: #F4F4F8; border: 1px solid #E2E2EA; border-radius: 8px;
+    padding: 2px 6px; word-break: break-all; color: #16161C;
+  }
+  a.btn {
+    display: inline-block; margin: 6px 8px 6px 0; padding: 13px 22px;
+    background: #101014; color: #fff; text-decoration: none;
+    border-radius: 999px; font-weight: 600;
+  }
+  a.btn.alt { background: #fff; color: #16161C; border: 1px solid #D6D6E0; }
+  a.link { color: #16161C; }
+  footer { margin-top: 30px; font-size: 14px; color: #6A6A78; }
+</style>
+</head>
+<body>
+<main>
+  <div class="mark">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#101014" stroke-width="2" stroke-linecap="round">
+      <rect x="2" y="4" width="20" height="14" rx="2.5"/>
+      <path d="M8 21h8M12 18v3"/>
+    </svg>
+  </div>
+
+  <h1>TV Cleaner on F-Droid</h1>
+  <p>This is the project's own F-Droid repository. Add it once and F-Droid keeps TV Cleaner
+     updated from here, with the same signature as the APK on this site.</p>
+
+  <h2>Add the repository</h2>
+  <ol>
+    <li>Open F-Droid → <strong>Settings</strong> → <strong>Repositories</strong>.</li>
+    <li>Tap <strong>+</strong> and paste <span class="mono">https://bigmaxx168.github.io/tv-cleaner/fdroid/repo</span>.</li>
+    <li>Check the fingerprint matches the one below, then add it.</li>
+  </ol>
+  <p><a class="btn" href="fdroidrepos://bigmaxx168.github.io/tv-cleaner/fdroid/repo?fingerprint=CA7FA78E4FE6F1E015EAFC8E700FFECE4CCC03FF26892373F80786F2B1A4575A">Open in F-Droid</a>
+     <a class="btn alt" href="repo/dev.cleantv_1.apk">Download the APK</a></p>
+
+  <h2>Repository fingerprint</h2>
+  <p class="mono">CA7F A78E 4FE6 F1E0 15EA FC8E 700F FECE 4CCC 03FF 2689 2373 F807 86F2 B1A4 575A</p>
+  <p>If F-Droid shows a different fingerprint, don't add the repository.</p>
+
+  <h2>What this build is</h2>
+  <p>Version 1.0, GPL-3.0, the same APK that is published on this site: no account, no
+     analytics, no ads. It needs a phone and an Android TV on the same Wi-Fi network.</p>
+
+  <footer>
+    Free software under the GNU GPL v3.0. Source and issues on
+    <a class="link" href="https://github.com/bigmaxx168/tv-cleaner">GitHub</a>.
+    Repository index generated with fdroidserver.
+  </footer>
+</main>
+</body>
+</html>
