@@ -72,26 +72,34 @@ Kesimpulan: **layak, tanpa perubahan arsitektur.** Tidak ada yang perlu di-vendo
 
 ---
 
-## Jalur A — repo F-Droid sendiri (bisa sekarang)
+## Jalur A — repo F-Droid sendiri (sudah dijalankan)
 
-Butuh Linux. Di Windows paling gampang WSL2 Ubuntu.
+Yang dipakai: Docker di Windows. `tools/fdroid/Dockerfile` memasang fdroidserver 2.4.6 dari PyPI — paket
+`fdroidserver` di Ubuntu 24.04 (2.2.1) memakai androguard lama yang gagal membaca `resources.arsc` dari APK
+AGP 8 (`res1 must be zero`).
 
-```bash
-sudo apt update && sudo apt install -y fdroidserver
-mkdir -p ~/fdroid && cd ~/fdroid
-fdroid init          # bikin config.yml + keystore.p12
+```powershell
+docker build -t cleantv-fdroid tools/fdroid
+docker run --rm -v "C:/=OPENCODE/CLEANTV/.fdroid:/work" -w /work cleantv-fdroid `
+  bash -lc "mkdir -p /opt/android-sdk && fdroid init --no-prompt --android-home /opt/android-sdk"
 ```
 
-`fdroid init` mencetak **fingerprint repo**. Simpan. Simpan juga `keystore.p12` + passwordnya di tempat aman —
-tanpa file itu semua update berikutnya harus memakai key baru dan semua user harus menambah ulang repo.
+`fdroid init` mencetak **fingerprint repo** dan menulis `keystore.p12`. Simpan keduanya di tempat aman: tanpa
+`keystore.p12` semua update berikutnya memakai key baru dan semua user harus menambah ulang repo.
+`.fdroid/` sudah masuk `.gitignore`.
 
-Salin APK rilis kamu ke `repo/`:
+Salin APK, beri nama sesuai paket, lalu bangun index:
 
-```bash
-cp "/mnt/c/=OPENCODE/CLEANTV/app/build/outputs/apk/release/app-release.apk" repo/
+```powershell
+docker run --rm -v "C:/=OPENCODE/CLEANTV:/work" -w /work cleantv-fdroid `
+  bash -lc "cp app/build/outputs/apk/release/app-release.apk .fdroid/repo/dev.cleantv_1.apk"
+docker run --rm -v "C:/=OPENCODE/CLEANTV:/work" -w /work cleantv-fdroid bash tools/fdroid/update.sh
 ```
 
-Buat `metadata/dev.cleantv.yml`:
+`update.sh` = `cd .fdroid && fdroid update`. Repo icon diambil dari `.fdroid/icon.png` (256×256), bukan dari
+`repo/icons/`.
+
+Buat `.fdroid/metadata/dev.cleantv.yml`:
 
 ```yaml
 Categories:
@@ -103,53 +111,52 @@ WebSite: https://bigmaxx168.github.io/tv-cleaner/
 SourceCode: https://github.com/bigmaxx168/tv-cleaner
 IssueTracker: https://github.com/bigmaxx168/tv-cleaner/issues
 Name: TV Cleaner
-Summary: Bersihkan Android TV dari HP, tanpa root
+Summary: Tidy up your Android TV from your phone. No root, no server.
 Description: |
   ...
-  .
 RepoType: git
 Repo: https://github.com/bigmaxx168/tv-cleaner
-AllowedAPKSigningKeys: <sha256 upload key, lihat di bawah>
+AllowedAPKSigningKeys: a5950dbb657b6d1cbcb7972fa9d7cadccfcaa5dafadc5466dd12e331f97b7d81
 AutoUpdateMode: None
 UpdateCheckMode: None
 CurrentVersion: '1.0'
 CurrentVersionCode: 1
 ```
 
+Jangan tutup `Description` dengan baris berisi `.` — fdroidserver membiarkannya masuk ke teks dan user melihat
+titik nyasar di ujung deskripsi.
+
 `AllowedAPKSigningKeys` wajib kalau APK-nya kamu tanda tangan sendiri (bukan dengan key repo). Ambil nilainya:
 
 ```bash
-keytool -printcert -jarfile repo/app-release.apk | sed -n 's/[[:space:]]*SHA256: //p' | tr -d ':' | tr '[:upper:]' '[:lower:]'
+apksigner verify --print-certs repo/dev.cleantv_1.apk | head -2
 ```
 
-Lalu:
+Nilai sekarang: `a5950dbb657b6d1cbcb7972fa9d7cadccfcaa5dafadc5466dd12e331f97b7d81` (cert `CN=Clean TV`).
 
-```bash
-fdroid update --create-key   # kalau belum ada key
-fdroid update
-```
+**Hosting.** Situs GitHub Pages dari `/docs`. Salin yang dibutuhkan ke `docs/fdroid/repo/`, commit, push:
 
-Hasilnya `repo/index-v1.jar`, `repo/index.xml`, dan daftar APK.
-
-**Hosting.** Kamu sudah punya GitHub Pages dari `/docs`. Taruh isi `repo/` di `docs/fdroid/repo/`, commit, push:
-
-```
-docs/fdroid/repo/index-v1.jar
-docs/fdroid/repo/index.xml
-docs/fdroid/repo/dev.cleantv_1.apk
+```powershell
+Copy-Item .fdroid\repo\index* docs\fdroid\repo -Force
+Copy-Item .fdroid\repo\entry.* docs\fdroid\repo -Force
+Copy-Item .fdroid\repo\dev.cleantv_*.apk docs\fdroid\repo -Force
+Copy-Item .fdroid\repo\icons* docs\fdroid\repo -Recurse -Force
 ```
 
 URL repo untuk user: `https://bigmaxx168.github.io/tv-cleaner/fdroid/repo`
 
 **Cara user memasang.** F-Droid → Settings → Repositories → Add repository → tempel URL, atau buka
-`fdroidrepos://bigmaxx168.github.io/tv-cleaner/fdroid/repo?fingerprint=<fingerprint>` di browser HP. Setelah itu
-cari "TV Cleaner" di F-Droid seperti app biasa.
+`fdroidrepos://bigmaxx168.github.io/tv-cleaner/fdroid/repo?fingerprint=CA7FA78E4FE6F1E015EAFC8E700FFECE4CCC03FF26892373F80786F2B1A4575A`
+di browser HP. Setelah itu cari "TV Cleaner" di F-Droid seperti app biasa. Ada juga halaman
+`https://bigmaxx168.github.io/tv-cleaner/fdroid/` dengan tombolnya.
 
-Batas GitHub Pages: 1 GB per site, 100 MB per file. APK 25 MB, aman. Tiap rilis baru menambah ~25 MB ke riwayat
+Batas GitHub Pages: 1 GB per site, 100 MB per file. APK 18,5 MB, aman. Tiap rilis baru menambah ~18 MB ke riwayat
 git — kalau mulai berat, pindahkan `repo/` ke repo git terpisah atau ke GitHub Releases dengan `index` yang menunjuk
 ke sana.
 
-Update rilis berikutnya: `bash cp APK baru → fdroid update → push`.
+Update rilis berikutnya: naikkan `versionCode`/`versionName` di `app/build.gradle.kts`, build, salin APK ke
+`.fdroid/repo/dev.cleantv_<versionCode>.apk`, perbarui `CurrentVersion` + `CurrentVersionCode` di metadata, jalankan
+`tools/fdroid/update.sh`, salin ke `docs/fdroid/repo/`, commit.
 
 ---
 
